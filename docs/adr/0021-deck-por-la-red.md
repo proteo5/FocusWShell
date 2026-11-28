@@ -141,4 +141,6 @@ Antes de publicarlo en una alfa:
 
 Hallazgo del Firewall: la primera vez que FocusWShell escucha, Windows pregunta y crea la regla para el perfil de la red de ese momento. Con el wifi marcado como público, la regla quedó sólo para redes públicas; al marcarlo como privado, el Firewall bloqueaba la tablet y no volvía a preguntar. Se arregla a mano (con permisos de administrador); la sección y el manual lo explican.
 
+Con el PC bloqueado (2026-11-28), el servidor sólo manda `{"type":"locked"}` (sin apps, foco ni páginas) y rechaza los comandos; la página lo tapa todo y olvida el estado. Lo detecta con `SystemEvents.SessionSwitch`, como Actividad. La tablet no puede bloquear su propia pantalla ni desbloquear el PC.
+
 Sigue pendiente el cifrado (opción C): sin él, quien comparta la red puede ver el tráfico, incluido el token.

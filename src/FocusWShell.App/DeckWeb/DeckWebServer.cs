@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
+using Microsoft.Win32;
 
 namespace FocusWShell.App.DeckWeb;
 
@@ -23,9 +24,9 @@ namespace FocusWShell.App.DeckWeb;
 /// </summary>
 /// <remarks>
 /// Protocolo v1. Servidor → página: <c>{"type":"state","state":…}</c>, <c>{"type":"pages",…}</c>,
-/// <c>{"type":"ack","seq":n,"ok":bool}</c>. Página → servidor: <c>{"cmd":…,"seq":n,…}</c> con <c>tap</c>,
-/// <c>move</c>, <c>previous</c>, <c>toPanel</c>, <c>freeAll</c>, <c>pages</c>, <c>selectPage</c> y
-/// <c>closePage</c>. Las apps y las páginas viajan con ids opacos que sólo el servidor sabe traducir.
+/// <c>{"type":"ack","seq":n,"ok":bool}</c> y, con el PC bloqueado, sólo <c>{"type":"locked"}</c>. Página → servidor:
+/// <c>{"cmd":…,"seq":n,…}</c> (ver <see cref="Handle"/>). Las apps y las páginas viajan con ids opacos que sólo
+/// el servidor sabe traducir.
 /// </remarks>
 public sealed class DeckWebServer : IAsyncDisposable
 {
@@ -65,6 +66,25 @@ public sealed class DeckWebServer : IAsyncDisposable
         _pageTitles = pageTitles;
         Devices = devices;
         Devices.Changed += DropRevoked;
+        SystemEvents.SessionSwitch += OnSessionSwitch;
+    }
+
+    /// <summary>
+    /// El PC está bloqueado (o la sesión, desconectada): la página sólo recibe «bloqueado», sin apps, foco ni
+    /// páginas, y los comandos se rechazan. Al desbloquear en el PC, el deck vuelve solo.
+    /// </summary>
+    private volatile bool _locked;
+
+    private void OnSessionSwitch(object? sender, SessionSwitchEventArgs e)
+    {
+        if (e.Reason is SessionSwitchReason.SessionLock or SessionSwitchReason.ConsoleDisconnect or SessionSwitchReason.RemoteDisconnect)
+        {
+            _locked = true;
+        }
+        else if (e.Reason is SessionSwitchReason.SessionUnlock or SessionSwitchReason.ConsoleConnect or SessionSwitchReason.RemoteConnect)
+        {
+            _locked = false;
+        }
     }
 
     public DeckWebDevices Devices { get; }
@@ -80,6 +100,9 @@ public sealed class DeckWebServer : IAsyncDisposable
 
     /// <summary>Conexiones abiertas a la vez por dispositivo (una tablet con dos pestañas, más una que reconecta).</summary>
     private const int MaxSocketsPerDevice = 3;
+
+    /// <summary>Lo último enviado a una conexión cuando fue «bloqueado» (no es JSON de estado: nunca coincide).</summary>
+    private const string LockedMarker = "locked:";
 
     /// <summary>Las direcciones del PC en las que escucha: sólo las de redes que Windows marca como privadas o de dominio.</summary>
     private IReadOnlyList<IPAddress> _addresses = [];
@@ -357,6 +380,17 @@ public sealed class DeckWebServer : IAsyncDisposable
 
         async Task PushIfChanged()
         {
+            if (_locked)
+            {
+                if (last != LockedMarker)
+                {
+                    last = LockedMarker;
+                    await Send(new { type = "locked" });
+                }
+
+                return;
+            }
+
             var dto = Dto(_state(), device);
             var json = JsonSerializer.Serialize(dto);
             if (json != last)
@@ -395,6 +429,13 @@ public sealed class DeckWebServer : IAsyncDisposable
                 using var doc = JsonDocument.Parse(buffer.AsMemory(0, received.Count));
                 var root = doc.RootElement;
                 int seq = root.TryGetProperty("seq", out var s) ? s.GetInt32() : 0;
+                if (_locked)
+                {
+                    await Send(new { type = "ack", seq, ok = false });
+                    await PushIfChanged();
+                    continue; // con el PC bloqueado no se hace nada
+                }
+
                 // Leer las páginas cuesta (UI Automation en cada navegador): como mucho cada 2 s por conexión.
                 if (root.TryGetProperty("cmd", out var c) && c.GetString() == "pages")
                 {
@@ -808,6 +849,7 @@ public sealed class DeckWebServer : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         Devices.Changed -= DropRevoked;
+        SystemEvents.SessionSwitch -= OnSessionSwitch;
         NetworkChange.NetworkAddressChanged -= OnNetworkChanged;
         _networkDebounce?.Cancel();
         _recheck?.Dispose();
