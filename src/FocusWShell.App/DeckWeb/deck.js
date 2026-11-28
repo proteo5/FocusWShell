@@ -14,6 +14,7 @@ const T = {
     pickApp: 'Toca la app que quieres mover.', pickPanel: 'Toca el panel donde va, o Libres para liberarla.',
     free: 'Libres', noFree: 'Sin ventanas libres.', pages: 'Páginas', nothingInFocus: 'Nada en el foco',
     monitors: n => `${n} ${n === 1 ? 'monitor' : 'monitores'}`, apps: n => `${n} apps`,
+    locked: 'El PC está bloqueado', lockedHelp: 'Desbloquéalo en el PC y el deck vuelve solo.',
     connecting: 'Conectando…', reconnecting: 'Sin conexión con el PC. Reintentando…', sites: 'Sitios', loose: 'Páginas sueltas',
     privateWindows: 'Ventanas privadas', privateWindow: n => `🕶 Ventana privada · ${n} pestañas`, back: '‹ Sitios',
     loading: 'Leyendo las páginas…', noPages: 'No hay pestañas que leer en Chrome ni en Edge.', closeAll: 'Cerrar todas',
@@ -30,6 +31,7 @@ const T = {
     pickApp: 'Tap the app you want to move.', pickPanel: 'Tap the panel where it goes, or Free to free it.',
     free: 'Free', noFree: 'No free windows.', pages: 'Pages', nothingInFocus: 'Nothing in focus',
     monitors: n => `${n} ${n === 1 ? 'monitor' : 'monitors'}`, apps: n => `${n} apps`,
+    locked: 'The PC is locked', lockedHelp: 'Unlock it on the PC and the deck comes back by itself.',
     connecting: 'Connecting…', reconnecting: 'No connection to the PC. Retrying…', sites: 'Sites', loose: 'Single pages',
     privateWindows: 'Private windows', privateWindow: n => `🕶 Private window · ${n} tabs`, back: '‹ Sites',
     loading: 'Reading the pages…', noPages: 'No Chrome or Edge tabs to read.', closeAll: 'Close all',
@@ -56,6 +58,12 @@ const anyMode = () => !!moving || pinning || minimizing || closing || fulling;
 function clearModes() { moving = null; chosen = null; pinning = false; minimizing = false; closing = false; fulling = false; fullApp = null; status(''); }
 let pagesOpen = false, pages = null, site = null;
 
+function lock(on) {
+  if (document.body.classList.contains('locked') === on) return;
+  document.body.classList.toggle('locked', on);
+  if (on) { state = null; pages = null; pagesOpen = false; site = null; clearModes(); $('monitors').innerHTML = ''; $('free').innerHTML = ''; $('focusTile').innerHTML = ''; $('pagesView').innerHTML = ''; }
+}
+
 function status(text, bad) { $('status').textContent = text || ''; $('status').className = 'status' + (bad ? ' bad' : ''); }
 function send(cmd, data) { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ cmd, seq: ++seq, ...data })); }
 
@@ -66,7 +74,9 @@ function connect() {
   ws.onclose = () => { status(L.reconnecting, true); setTimeout(connect, retry); retry = Math.min(retry * 2, 8000); };
   ws.onmessage = e => {
     const m = JSON.parse(e.data);
-    if (m.type === 'state') { state = m.state; render(); }
+    // Con el PC bloqueado no llega el estado: se tapa todo y se olvida lo que había.
+    if (m.type === 'locked') { lock(true); return; }
+    if (m.type === 'state') { lock(false); state = m.state; render(); }
     if (m.type === 'pages') { pages = m.pages; renderPages(); }
   };
 }

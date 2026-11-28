@@ -65,4 +65,5 @@ Por ahora la página no puede mantener encendida la pantalla de la tablet (los n
 - Tras 5 códigos de emparejamiento equivocados, el código se anula, y esa dirección tiene que esperar 10 minutos.
 - Sólo acepta peticiones de su propia página: otra web abierta en la tablet no puede hablarle a tu PC.
 - Cada dispositivo tiene su propia llave, que sólo guarda el dispositivo. Quitarlo lo corta al momento.
+- Si bloqueas el PC, la tablet también se bloquea: deja de ver tus apps y tus páginas, y no puede hacer nada. Al desbloquear en el PC, el deck vuelve solo. La tablet nunca desbloquea el PC.
 - La conexión no va cifrada (HTTP). Úsalo en una red de confianza, como el wifi de tu casa.

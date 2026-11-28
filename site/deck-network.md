@@ -65,4 +65,5 @@ For now the page can't keep the tablet's screen on (browsers only allow it over 
 - After 5 wrong pairing codes, the code is cancelled, and that address has to wait 10 minutes.
 - It only accepts requests from its own page: another website open on the tablet can't talk to your PC.
 - Each device has its own key, which only the device keeps. Removing it cuts it off at once.
+- If you lock the PC, the tablet locks too: it stops showing your apps and pages, and can't do anything. When you unlock the PC, the deck comes back by itself. The tablet never unlocks the PC.
 - The connection is not encrypted (plain HTTP). Use it on a network you trust, such as your home Wi-Fi.
