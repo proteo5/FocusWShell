@@ -4,6 +4,15 @@ All notable changes to FocusWShell. Each release has its notes in [`.github/rele
 
 Todos los cambios importantes de FocusWShell. Cada versión tiene sus notas en [`.github/release-notes/`](.github/release-notes/).
 
+## 0.7.1-alpha
+
+The deck on the network locks when the PC locks, and no longer shows closed apps you didn't pin. / El deck en la red se bloquea cuando se bloquea el PC, y ya no muestra las apps cerradas que no anclaste.
+
+- When you lock the PC, the deck on the network locks too: the tablet stops showing your apps and pages, and can't do anything until you unlock the PC. Then the deck comes back by itself. / Cuando bloqueas el PC, el deck en la red también se bloquea: la tablet deja de mostrar tus apps y tus páginas, y no puede hacer nada hasta que desbloquees el PC. Entonces el deck vuelve solo.
+- Fixed: the deck on the network showed, dimmed, closed apps that are not pinned. Like the deck on the PC, it now only shows the pinned ones; in Pin… it shows all of them, to pin one. / Corregido: el deck en la red mostraba, atenuadas, apps cerradas que no están ancladas. Como el deck del PC, ahora sólo muestra las ancladas; en Anclar… las muestra todas, para anclar alguna.
+
+Notes / Notas: [v0.7.1-alpha](.github/release-notes/v0.7.1-alpha.md)
+
 ## 0.7.0-alpha
 
 The deck on the network: use the deck from a tablet or a phone, in its browser. / El deck en la red: usa el deck desde una tablet o un teléfono, en su navegador.
