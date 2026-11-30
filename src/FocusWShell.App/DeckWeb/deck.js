@@ -237,6 +237,10 @@ const canMinimize = a => canMove(a) && !!a.panel;
 // movería bajo el dedo. Como en el deck del PC (StableOrder), cada panel recuerda el orden en que vio sus apps;
 // las nuevas van al final.
 const panelOrder = {};
+// Como el deck del PC: una app cerrada sólo se ve si está anclada; en el modo Anclar se ven todas, para anclarlas.
+// El panel la sigue recordando (al abrirla vuelve a él); sólo no se muestra. Las de la bandeja sí: están corriendo.
+const shown = a => a.state !== 'Closed' || a.pinned || pinning;
+
 function stable(p) {
   const known = panelOrder[p.id] || [];
   const ordered = [...p.apps].sort((a, b) => {
@@ -277,7 +281,7 @@ function panelCard(p) {
   h3.appendChild(panelTools(p));
   card.appendChild(h3);
   const apps = document.createElement('div'); apps.className = 'apps';
-  stable(p).forEach(a => apps.appendChild(appButton(a)));
+  stable(p).filter(shown).forEach(a => apps.appendChild(appButton(a)));
   card.appendChild(apps);
   if (target) card.onclick = () => { send('move', { id: chosen.id, panel: p.id }); endMove(); };
   return card;
