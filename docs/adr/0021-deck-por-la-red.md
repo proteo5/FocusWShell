@@ -143,4 +143,9 @@ Hallazgo del Firewall: la primera vez que FocusWShell escucha, Windows pregunta 
 
 Con el PC bloqueado (2026-11-28), el servidor sólo manda `{"type":"locked"}` (sin apps, foco ni páginas) y rechaza los comandos; la página lo tapa todo y olvida el estado. Lo detecta con `SystemEvents.SessionSwitch`, como Actividad. La tablet no puede bloquear su propia pantalla ni desbloquear el PC.
 
+Cuando el PC se va (2026-12-01), la página lo sabe y lo muestra, sin recargarse nunca (con el PC apagado, recargar deja la página de error del navegador y nada reintenta; guardarla para abrir sin conexión exige un service worker, que sólo funciona con HTTPS, la opción C):
+- **Latido:** si pasan 3 s sin mandar nada, el servidor manda `{"type":"ping"}`. La página da la conexión por muerta tras 8 s sin mensajes; así nota en segundos un apagado de golpe o una red caída, que el navegador puede tardar minutos en ver.
+- **Despedida:** antes de cerrar, el servidor manda `{"type":"bye","reason":…}`: `sleep` (`PowerModeChanged`), `shutdown` y `logoff` (`SessionEnding` de la app), `closed` (al salir) y `off` (al apagar el deck en la red). Espera como mucho 1 s. Mientras el PC se va, rechaza conexiones nuevas (503) hasta despertar, o 2 minutos si el apagado se canceló.
+- **Página:** una pantalla negra con el motivo, desde cuándo y **Reintentar ahora** (48 pt) tapa el deck; un corte sin aviso se muestra sólo si dura más de 2,5 s. Reintenta con espera creciente hasta 8 s el primer minuto y luego cada 30 s, sin rendirse, y de inmediato con `visibilitychange`, `online` y `pageshow` (con la pantalla apagada el navegador frena los temporizadores). Al llegar el estado, se quita sola.
+
 Sigue pendiente el cifrado (opción C): sin él, quien comparta la red puede ver el tráfico, incluido el token.

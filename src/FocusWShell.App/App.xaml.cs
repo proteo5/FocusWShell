@@ -1037,7 +1037,11 @@ public partial class App : Application
     }
 
     /// <summary>Apagar, reiniciar o cerrar sesión desde Windows (no desde el deck).</summary>
-    private void OnSessionEnding(object sender, SessionEndingCancelEventArgs e) => FreezeSession();
+    private void OnSessionEnding(object sender, SessionEndingCancelEventArgs e)
+    {
+        FreezeSession();
+        _deckWeb?.Bye(e.ReasonSessionEnding == ReasonSessionEnding.Logoff ? "logoff" : "shutdown"); // la tablet sabe por qué
+    }
 
     /// <summary>La actividad (ADR 0019): se mide sólo si está prendida; se guardan los días que diga la configuración.</summary>
     private void StartActivity()
@@ -1086,6 +1090,11 @@ public partial class App : Application
         _settings.Save();
         if (_deckWeb is not null)
         {
+            if (!enabled)
+            {
+                _deckWeb.Bye("off"); // la tablet muestra que el deck en la red se apagó
+            }
+
             await _deckWeb.DisposeAsync();
             _deckWeb = null;
         }
@@ -1294,6 +1303,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _deckWeb?.Bye("closed"); // antes de irse, la tablet sabe que FocusWShell se cerró
         _exitWait?.Unregister(null);
         _exitRequested?.Dispose();
         _showWait?.Unregister(null);
