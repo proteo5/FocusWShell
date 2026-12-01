@@ -16,6 +16,15 @@ const T = {
     monitors: n => `${n} ${n === 1 ? 'monitor' : 'monitores'}`, apps: n => `${n} apps`,
     locked: 'El PC está bloqueado', lockedHelp: 'Desbloquéalo en el PC y el deck vuelve solo.',
     connecting: 'Conectando…', reconnecting: 'Sin conexión con el PC. Reintentando…', sites: 'Sitios', loose: 'Páginas sueltas',
+    retryNow: 'Reintentar ahora', since: m => m < 1 ? 'Hace un momento' : m < 60 ? `Hace ${m} min` : `Hace ${Math.floor(m / 60)} h`,
+    away: {
+      sleep: ['🌙', 'El PC está en suspensión', 'Cuando lo despiertes, el deck vuelve solo.'],
+      shutdown: ['⏻', 'El PC se está apagando', 'Cuando lo enciendas e inicies sesión, el deck vuelve solo.'],
+      logoff: ['👋', 'Se cerró la sesión de Windows', 'Cuando inicies sesión otra vez, el deck vuelve solo.'],
+      closed: ['✕', 'FocusWShell se cerró', 'Cuando lo abras otra vez, el deck vuelve solo.'],
+      off: ['📴', 'El deck en la red se apagó', 'Cuando lo prendas otra vez en FocusWShell, el deck vuelve solo.'],
+      lost: ['📡', 'Sin conexión con el PC', 'Puede estar apagado o fuera de la red. Cuando vuelva, el deck vuelve solo.'],
+    },
     privateWindows: 'Ventanas privadas', privateWindow: n => `🕶 Ventana privada · ${n} pestañas`, back: '‹ Sitios',
     loading: 'Leyendo las páginas…', noPages: 'No hay pestañas que leer en Chrome ni en Edge.', closeAll: 'Cerrar todas',
   },
@@ -33,6 +42,15 @@ const T = {
     monitors: n => `${n} ${n === 1 ? 'monitor' : 'monitors'}`, apps: n => `${n} apps`,
     locked: 'The PC is locked', lockedHelp: 'Unlock it on the PC and the deck comes back by itself.',
     connecting: 'Connecting…', reconnecting: 'No connection to the PC. Retrying…', sites: 'Sites', loose: 'Single pages',
+    retryNow: 'Retry now', since: m => m < 1 ? 'Just now' : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ago`,
+    away: {
+      sleep: ['🌙', 'The PC is asleep', 'When you wake it up, the deck comes back by itself.'],
+      shutdown: ['⏻', 'The PC is shutting down', 'When you turn it on and sign in, the deck comes back by itself.'],
+      logoff: ['👋', 'You signed out of Windows', 'When you sign in again, the deck comes back by itself.'],
+      closed: ['✕', 'FocusWShell was closed', 'When you open it again, the deck comes back by itself.'],
+      off: ['📴', 'The deck on the network was turned off', 'When you turn it on again in FocusWShell, the deck comes back by itself.'],
+      lost: ['📡', 'No connection to the PC', 'It may be off or out of the network. When it\'s back, the deck comes back by itself.'],
+    },
     privateWindows: 'Private windows', privateWindow: n => `🕶 Private window · ${n} tabs`, back: '‹ Sites',
     loading: 'Reading the pages…', noPages: 'No Chrome or Edge tabs to read.', closeAll: 'Close all',
   },
@@ -47,7 +65,7 @@ const icon = key => `/icon?key=${encodeURIComponent(key)}`;
 const img = (key, name) => `<img src="${icon(key)}" alt="" data-i="${esc((name || '?')[0].toUpperCase())}" onerror="noIcon(this)">`;
 function noIcon(el) { const s = document.createElement('span'); s.className = 'ph'; s.textContent = el.dataset.i; el.replaceWith(s); }
 
-let state = null, ws = null, seq = 0, retry = 500;
+let state = null, ws = null, seq = 0;
 let moving = null;            // null | 'app' | 'panel'
 let chosen = null;            // la app elegida para mover
 let pinning = false;          // modo Anclar: tocar alterna el ancla; sigue prendido hasta tocarlo otra vez
@@ -67,19 +85,86 @@ function lock(on) {
 function status(text, bad) { $('status').textContent = text || ''; $('status').className = 'status' + (bad ? ' bad' : ''); }
 function send(cmd, data) { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ cmd, seq: ++seq, ...data })); }
 
+// --- Conexión ---------------------------------------------------------------------------------------------
+// El PC manda algo al menos cada 3 s (un latido). Si pasan 8 s sin nada, la conexión se da por muerta: así se nota
+// en segundos que el PC se apagó o se cayó la red, aunque el navegador no se entere. Cuando el PC puede, avisa
+// antes por qué se va («bye»). La página no se recarga nunca: con el PC apagado, recargar deja la página de error
+// del navegador y ya nada reintenta. Sólo se vuelve a abrir la conexión, hasta que el PC conteste.
+const STALE = 8000;
+let alive = false, lastMsg = 0, downSince = 0, why = null, attempt = 0, retryTimer = 0, showTimer = 0, openTimer = 0;
+
+function offline(on) {
+  if (document.body.classList.contains('offline') === on) { renderOffline(); return; }
+  document.body.classList.toggle('offline', on);
+  if (on) { pagesOpen = false; site = null; clearModes(); }
+  renderOffline();
+}
+
+function renderOffline() {
+  if (!document.body.classList.contains('offline')) return;
+  const [ico, title, help] = L.away[why] || L.away.lost;
+  $('offIcon').textContent = ico; $('offTitle').textContent = title; $('offHelp').textContent = help;
+  $('offSince').textContent = L.since(Math.floor((Date.now() - downSince) / 60000));
+}
+
+// Llegó el estado (o «bloqueado»): el PC está ahí.
+function back() {
+  clearTimeout(showTimer); showTimer = 0; downSince = 0; why = null; attempt = 0;
+  offline(false);
+}
+
 function connect() {
+  clearTimeout(retryTimer); retryTimer = 0;
+  if (ws) return; // ya hay una abriéndose o abierta
   status(L.connecting);
-  ws = new WebSocket(`ws://${location.host}/ws${location.search}`);
-  ws.onopen = () => { retry = 500; status(''); };
-  ws.onclose = () => { status(L.reconnecting, true); setTimeout(connect, retry); retry = Math.min(retry * 2, 8000); };
-  ws.onmessage = e => {
+  const s = ws = new WebSocket(`ws://${location.host}/ws${location.search}`);
+  // Con el PC suspendido, abrir puede tardar mucho en fallar: a los 6 s se da por fallido.
+  openTimer = setTimeout(() => { if (s.readyState === 0) drop(s); }, 6000);
+  s.onopen = () => { clearTimeout(openTimer); alive = true; lastMsg = Date.now(); status(''); };
+  s.onclose = () => drop(s);
+  s.onmessage = e => {
+    lastMsg = Date.now();
     const m = JSON.parse(e.data);
+    if (m.type === 'ping') return;
+    if (m.type === 'bye') { why = m.reason; drop(s); return; }
     // Con el PC bloqueado no llega el estado: se tapa todo y se olvida lo que había.
-    if (m.type === 'locked') { lock(true); return; }
-    if (m.type === 'state') { lock(false); state = m.state; render(); }
+    if (m.type === 'locked') { back(); lock(true); return; }
+    if (m.type === 'state') { back(); lock(false); state = m.state; render(); }
     if (m.type === 'pages') { pages = m.pages; renderPages(); }
   };
 }
+
+function drop(s) {
+  if (s !== ws) return; // una conexión vieja
+  clearTimeout(openTimer);
+  s.onopen = s.onclose = s.onmessage = null;
+  try { s.close(); } catch { /* ya cerrada */ }
+  ws = null; alive = false;
+  if (!downSince) downSince = Date.now();
+  // Si el PC dijo por qué se va, se tapa ya; un corte sin aviso, si dura más de 2,5 s (uno breve no parpadea).
+  if (why) offline(true);
+  else if (!showTimer && !document.body.classList.contains('offline')) {
+    showTimer = setTimeout(() => { showTimer = 0; if (!ws || !alive) { why = why || 'lost'; offline(true); } }, 2500);
+  }
+  status(L.reconnecting, true);
+  // Rápido el primer minuto; después cada 30 s, sin rendirse.
+  const delay = Date.now() - downSince < 60000 ? Math.min(500 * 2 ** attempt, 8000) : 30000;
+  attempt++;
+  clearTimeout(retryTimer);
+  retryTimer = setTimeout(connect, delay);
+}
+
+// Al volver a la pestaña, a la red o al despertar la tablet, se prueba de inmediato: con la pantalla apagada el
+// navegador frena los temporizadores.
+function wake() {
+  if (ws && alive && Date.now() - lastMsg > STALE) drop(ws);
+  if (!ws) connect();
+}
+setInterval(() => { if (ws && alive && Date.now() - lastMsg > STALE) drop(ws); renderOffline(); }, 2000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+addEventListener('online', wake);
+addEventListener('pageshow', wake);
+$('retryNow').onclick = () => { attempt = 0; if (ws && !alive) drop(ws); connect(); };
 
 // --- Izquierda ------------------------------------------------------------------------------------------
 

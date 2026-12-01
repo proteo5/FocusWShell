@@ -24,7 +24,9 @@ namespace FocusWShell.App.DeckWeb;
 /// </summary>
 /// <remarks>
 /// Protocolo v1. Servidor → página: <c>{"type":"state","state":…}</c>, <c>{"type":"pages",…}</c>,
-/// <c>{"type":"ack","seq":n,"ok":bool}</c> y, con el PC bloqueado, sólo <c>{"type":"locked"}</c>. Página → servidor:
+/// <c>{"type":"ack","seq":n,"ok":bool}</c>, <c>{"type":"ping"}</c> si pasan 3 s sin otro mensaje, y
+/// <c>{"type":"bye","reason":…}</c> antes de cerrar cuando el PC se suspende, se apaga o FocusWShell se cierra
+/// (ver <see cref="Bye"/>). Con el PC bloqueado, sólo <c>{"type":"locked"}</c> y latidos. Página → servidor:
 /// <c>{"cmd":…,"seq":n,…}</c> (ver <see cref="Handle"/>). Las apps y las páginas viajan con ids opacos que sólo
 /// el servidor sabe traducir.
 /// </remarks>
@@ -67,6 +69,52 @@ public sealed class DeckWebServer : IAsyncDisposable
         Devices = devices;
         Devices.Changed += DropRevoked;
         SystemEvents.SessionSwitch += OnSessionSwitch;
+        SystemEvents.PowerModeChanged += OnPowerModeChanged;
+    }
+
+    /// <summary>Cada conexión, con cómo despedirla (manda «bye» con el motivo y cierra).</summary>
+    private readonly ConcurrentDictionary<WebSocket, Func<string, Task>> _leaves = new();
+
+    /// <summary>
+    /// El PC se va (se suspende, se apaga, se cierra la sesión): no se aceptan conexiones nuevas, para que la página
+    /// no reconecte en el segundo antes de irse. Se libera al despertar, o a los dos minutos si el apagado se canceló.
+    /// </summary>
+    private volatile string? _away;
+
+    /// <summary>Si en este tiempo no se mandó nada, se manda un latido: la página sabe así que el PC sigue ahí.</summary>
+    private static readonly TimeSpan Heartbeat = TimeSpan.FromSeconds(3);
+
+    private void OnPowerModeChanged(object? sender, PowerModeChangedEventArgs e)
+    {
+        if (e.Mode == PowerModes.Suspend)
+        {
+            Bye("sleep");
+        }
+        else if (e.Mode == PowerModes.Resume)
+        {
+            _away = null;
+        }
+    }
+
+    /// <summary>
+    /// Avisa a cada página por qué el PC se va (<c>sleep</c>, <c>shutdown</c>, <c>logoff</c>, <c>closed</c>,
+    /// <c>off</c>) y cierra sus conexiones. Espera como mucho un segundo: Windows no espera más.
+    /// </summary>
+    public void Bye(string reason)
+    {
+        _away = reason;
+        var leaves = _leaves.Values.ToList();
+        if (leaves.Count > 0)
+        {
+            // En otro hilo: quien llama puede ser el de la interfaz, y esperar ahí bloquearía los envíos.
+            Task.Run(() => Task.WhenAll(leaves.Select(leave => leave(reason)))).Wait(TimeSpan.FromSeconds(1));
+        }
+
+        if (reason is "shutdown" or "logoff")
+        {
+            // Si una app detuvo el apagado, el deck vuelve.
+            _ = Task.Delay(TimeSpan.FromMinutes(2)).ContinueWith(_ => { if (_away == reason) { _away = null; } }, TaskScheduler.Default);
+        }
     }
 
     /// <summary>
@@ -350,6 +398,13 @@ public sealed class DeckWebServer : IAsyncDisposable
             return;
         }
 
+        // El PC se está yendo: que la página espere a que vuelva.
+        if (_away is not null)
+        {
+            context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+            return;
+        }
+
         // Pocas conexiones por dispositivo: uno emparejado no puede saturar el PC.
         if (_sockets.Values.Count(id => id == device.Id) >= MaxSocketsPerDevice)
         {
@@ -363,6 +418,7 @@ public sealed class DeckWebServer : IAsyncDisposable
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
         var send = new SemaphoreSlim(1);
         string? last = null;
+        var lastSent = DateTime.UtcNow;
 
         async Task Send(object message)
         {
@@ -371,12 +427,36 @@ public sealed class DeckWebServer : IAsyncDisposable
             try
             {
                 await socket.SendAsync(bytes, WebSocketMessageType.Text, true, cancel.Token);
+                lastSent = DateTime.UtcNow;
             }
             finally
             {
                 send.Release();
             }
         }
+
+        async Task Leave(string reason)
+        {
+            try
+            {
+                await send.WaitAsync(cancel.Token);
+                try
+                {
+                    var bytes = JsonSerializer.SerializeToUtf8Bytes(new { type = "bye", reason });
+                    await socket.SendAsync(bytes, WebSocketMessageType.Text, true, cancel.Token);
+                    await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, reason, cancel.Token);
+                }
+                finally
+                {
+                    send.Release();
+                }
+            }
+            catch (Exception ex) when (ex is WebSocketException or OperationCanceledException or InvalidOperationException or ObjectDisposedException)
+            {
+            }
+        }
+
+        _leaves[socket] = Leave;
 
         async Task PushIfChanged()
         {
@@ -400,13 +480,25 @@ public sealed class DeckWebServer : IAsyncDisposable
             }
         }
 
-        // El estado al conectar y, cada medio segundo, si cambió: el PC también cambia sin la tablet.
+        // El estado al conectar y, cada medio segundo, si cambió: el PC también cambia sin la tablet. Si pasan
+        // 3 s sin mandar nada, un latido: así la página nota en segundos que el PC se apagó o se cayó la red.
         var pusher = Task.Run(async () =>
         {
-            while (!cancel.IsCancellationRequested && socket.State == WebSocketState.Open)
+            try
             {
-                await PushIfChanged();
-                await Task.Delay(500, cancel.Token);
+                while (!cancel.IsCancellationRequested && socket.State == WebSocketState.Open)
+                {
+                    await PushIfChanged();
+                    if (DateTime.UtcNow - lastSent >= Heartbeat && socket.State == WebSocketState.Open)
+                    {
+                        await Send(new { type = "ping" });
+                    }
+
+                    await Task.Delay(500, cancel.Token);
+                }
+            }
+            catch (Exception ex) when (ex is WebSocketException or InvalidOperationException or ObjectDisposedException)
+            {
             }
         }, cancel.Token);
 
@@ -458,6 +550,7 @@ public sealed class DeckWebServer : IAsyncDisposable
         finally
         {
             _sockets.TryRemove(socket, out _);
+            _leaves.TryRemove(socket, out _);
             await cancel.CancelAsync();
             try
             {
@@ -850,6 +943,7 @@ public sealed class DeckWebServer : IAsyncDisposable
     {
         Devices.Changed -= DropRevoked;
         SystemEvents.SessionSwitch -= OnSessionSwitch;
+        SystemEvents.PowerModeChanged -= OnPowerModeChanged;
         NetworkChange.NetworkAddressChanged -= OnNetworkChanged;
         _networkDebounce?.Cancel();
         _recheck?.Dispose();

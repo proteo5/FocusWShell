@@ -48,6 +48,14 @@ The power buttons (lock, sleep, restart, shut down) are not on the network: use 
 
 For now the page can't keep the tablet's screen on (browsers only allow it over an encrypted connection). Raise the screen timeout in the tablet's settings.
 
+## When the PC turns off or sleeps
+
+If the PC sleeps, shuts down, restarts, you sign out, or FocusWShell is closed, the tablet shows a black screen that says why. If the PC disappears without warning (the power went out, the Wi-Fi dropped), it notices within a few seconds and says **No connection to the PC**. Either way, it hides the deck so you don't tap buttons that would get nowhere.
+
+Leave the page open: it keeps trying by itself, and when the PC is back (after turning it on, you have to sign in to Windows), the deck comes back on its own. When you wake the tablet or come back to the page, it tries right away; **Retry now** does the same.
+
+Don't reload the page while the PC is off: the browser would show its own error page, and that page doesn't retry. If the browser closed the page, open the deck's address again once the PC is on: the tablet stays paired.
+
 ## If the tablet doesn't connect
 
 - **Is the network private?** The section **Deck on the network** says so if Windows marks it as public.

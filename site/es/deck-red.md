@@ -48,6 +48,14 @@ No están en la red los botones de energía (bloquear, suspender, reiniciar, apa
 
 Por ahora la página no puede mantener encendida la pantalla de la tablet (los navegadores sólo lo permiten con una conexión cifrada). Sube el tiempo de pantalla en los ajustes de la tablet.
 
+## Cuando el PC se apaga o se suspende
+
+Si el PC se suspende, se apaga, se reinicia, cierras la sesión o se cierra FocusWShell, la tablet muestra una pantalla negra que dice por qué. Si el PC desaparece sin avisar (se fue la luz, se cayó el wifi), lo nota en unos segundos y dice **Sin conexión con el PC**. En los dos casos tapa el deck, para que no toques botones que no llegarían.
+
+Deja la página abierta: sigue intentando sola, y cuando el PC vuelve (al encenderlo hay que iniciar sesión en Windows), el deck regresa solo. Al despertar la tablet o volver a la página, lo intenta de inmediato; **Reintentar ahora** hace lo mismo.
+
+No recargues la página con el PC apagado: el navegador mostraría su propia página de error, y esa no reintenta. Si el navegador cerró la página, abre otra vez la dirección del deck cuando el PC esté encendido: la tablet sigue emparejada.
+
 ## Si la tablet no conecta
 
 - **¿La red es privada?** La sección **Deck en la red** lo dice si Windows la marca como pública.
