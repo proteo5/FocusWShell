@@ -107,3 +107,8 @@ a:hover { text-decoration: underline; }
   .top { flex-wrap: wrap; padding: 12px 16px; }
   .top-links { margin-left: 0; width: 100%; }
 }
+
+/* Video de la portada: a todo el ancho del contenido, 16:9, con su pie. */
+.video { margin: 24px 0 32px; }
+.video video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 8px; background: #000; }
+.video figcaption { margin-top: 8px; font-size: 14px; color: var(--dim); text-align: center; }
