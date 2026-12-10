@@ -320,6 +320,7 @@ public partial class App : Application
         _controller.ForegroundChanged += hwnd => Dispatcher.BeginInvoke(() =>
         {
             _lists?.OnForeground(hwnd);
+            _separators?.CheckCovered(); // una ventana libre pasó al frente (o dejó de estarlo)
             _deck?.UpdateForeground(hwnd); // el indicador de «al frente», sin esperar al siguiente repaso
             _activity?.Observe();
             if (_lateAdoption)

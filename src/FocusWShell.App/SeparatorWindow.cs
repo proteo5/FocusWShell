@@ -30,6 +30,7 @@ public sealed class SeparatorWindow : Window
     private LayoutSeparator _separator;
     private GuideWindow? _guide;
     private int _dragAt;
+    private bool _covered;
 
     public SeparatorWindow(LayoutSeparator separator, Func<Command, Task> run)
     {
@@ -87,12 +88,47 @@ public sealed class SeparatorWindow : Window
 
         _separator = separator;
         Apply();
+        if (_covered)
+        {
+            return; // se coloca al destaparse
+        }
+
         if (!IsVisible)
         {
             Show();
         }
 
         Place(_separator.Position);
+    }
+
+    /// <summary>
+    /// Se esconde si una ventana libre (o sacada del layout) tapa su sitio, y vuelve cuando deja de taparlo.
+    /// Así no queda flotando encima de una ventana que no tiene nada que ver con el separador.
+    /// </summary>
+    public void CheckCovered(Func<nint, bool> laidOut)
+    {
+        if (Dragging)
+        {
+            return;
+        }
+
+        var handle = new WindowInteropHelper(this).EnsureHandle();
+        bool covered = OwnWindows.IsCovered(handle, Rect(_separator.Position), laidOut);
+        if (covered == _covered)
+        {
+            return;
+        }
+
+        _covered = covered;
+        if (covered)
+        {
+            Hide();
+        }
+        else
+        {
+            Show();
+            Place(_separator.Position);
+        }
     }
 
     private void Apply()
@@ -107,14 +143,15 @@ public sealed class SeparatorWindow : Window
     private double Scale => VisualTreeHelper.GetDpi(this).DpiScaleX;
 
     /// <summary>La pastilla, centrada en la línea en <paramref name="at"/>, a mitad de su largo.</summary>
-    private void Place(int at)
+    private void Place(int at) => OwnWindows.Place(new WindowInteropHelper(this).EnsureHandle(), Rect(at));
+
+    private PixelRect Rect(int at)
     {
         int t = (int)Math.Round(Thickness0 * Scale), l = (int)Math.Round(Length0 * Scale);
         int mid = (_separator.Start + _separator.End) / 2;
-        var rect = _separator.Vertical
+        return _separator.Vertical
             ? new PixelRect(at - (t / 2), mid - (l / 2), at - (t / 2) + t, mid - (l / 2) + l)
             : new PixelRect(mid - (l / 2), at - (t / 2), mid - (l / 2) + l, at - (t / 2) + t);
-        OwnWindows.Place(new WindowInteropHelper(this).EnsureHandle(), rect);
     }
 
     private int Pointer(MouseEventArgs e)
