@@ -32,7 +32,7 @@ En un monitor 16:9 caben el foco y un panel al lado.
 2. En **Disposición del principal**, deja prendida una columna, por ejemplo **Trabajo**, y apaga la otra.
 3. Pon en ese panel las apps que más usas junto a tu trabajo (**Ventanas** → columna Panel).
 4. Pon el chat y el correo en el otro panel. Su columna está apagada, así que esperan minimizados: tócalos en el deck, o ve a ellos con Alt+Tab, y vienen al foco.
-5. Arrastra el borde entre el foco y el panel hasta que el foco tenga buen ancho. Se recuerda.
+5. Arrastra el tirador (⋮) entre el foco y el panel hasta que el foco tenga buen ancho. Se recuerda.
 
 ## Configurar un ultrawide {#ultrawide}
 

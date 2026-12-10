@@ -75,7 +75,7 @@ En **Inicio**, en **Disposición del principal**, prende o apaga las columnas **
 - **Una prendida**: el foco con un panel al lado. Lo mejor en un monitor normal.
 - **Las dos apagadas**: el foco ocupa la pantalla. Lo mejor si tus paneles están en otros monitores.
 
-Cuando una columna está apagada, sus apps esperan minimizadas en su panel. Para cambiar un ancho, arrastra el borde entre dos ventanas; **Restablecer ancho** vuelve al de siempre.
+Cuando una columna está apagada, sus apps esperan minimizadas en su panel. Para cambiar un ancho, arrastra el tirador (⋮) que está a la mitad de la línea entre dos columnas; doble clic en él vuelve al de siempre.
 
 ## Paso 6. Usa tus otros monitores
 

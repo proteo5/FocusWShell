@@ -32,7 +32,7 @@ On a 16:9 monitor there is room for the focus and one panel beside it.
 2. Under **Main screen layout**, leave one column on, for example **Work**, and turn the other off.
 3. Put the apps you use most next to your work in that panel (**Windows** → Panel column).
 4. Put chat and mail in the other panel. Its column is off, so they wait minimized: tap one in the deck, or Alt+Tab to it, and it comes to the focus.
-5. Drag the border between the focus and the panel until the focus is wide enough. It is remembered.
+5. Drag the handle (⋮) between the focus and the panel until the focus is wide enough. It is remembered.
 
 ## Set up an ultrawide {#ultrawide}
 

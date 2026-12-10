@@ -44,6 +44,7 @@ public static class DeckPreview
             Save(Sample(manyApps: false), width, height, Path.Combine(folder, $"deck-{name}-tablet.png"), "tablet");
             Save(Sample(manyApps: false), width, height, Path.Combine(folder, $"deck-{name}-mover-elegir.png"), mode: "mover-elegir");
             Save(Sample(manyApps: false), width, height, Path.Combine(folder, $"deck-{name}-mover.png"), mode: "mover");
+            Save(Sample(manyApps: false), width, height, Path.Combine(folder, $"deck-{name}-mover-varias.png"), mode: "mover-varias");
             Save(Sample(manyApps: false) with { Free = [] }, width, height, Path.Combine(folder, $"deck-{name}-sin-libres.png"));
             Save(Sample(manyApps: false), width, height, Path.Combine(folder, $"deck-{name}-cerrar.png"), mode: "cerrar");
             Save(Sample(manyApps: false), width, height, Path.Combine(folder, $"deck-{name}-energia.png"), mode: "energia");

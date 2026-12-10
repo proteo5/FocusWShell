@@ -11,12 +11,12 @@ const T = {
     mouse: 'Ratón al foco', rearrange: 'Reordenar todas', resetTip: 'Mantén apretado para restablecer el ancho',
     tiles: 'Cuadrícula', stack: 'Pestañas', list: 'Lista', fill: 'Llenar', prevTab: 'Pestaña anterior', nextTab: 'Pestaña siguiente',
     pickPin: 'Toca una app para anclarla o desanclarla en su panel. Toca Anclar otra vez para terminar.',
-    pickApp: 'Toca la app que quieres mover.', pickPanel: 'Toca el panel donde va, o Libres para liberarla.',
+    pickApp: 'Toca las apps que quieres mover (una o varias del mismo panel).', pickPanel: n => n === 1 ? 'Toca otra del mismo panel, o el panel donde va (o Libres).' : `${n} apps elegidas: toca el panel donde van, o Libres.`, all: 'Todas', none: 'Ninguna',
     free: 'Libres', noFree: 'Sin ventanas libres.', pages: 'Páginas', nothingInFocus: 'Nada en el foco',
     monitors: n => `${n} ${n === 1 ? 'monitor' : 'monitores'}`, apps: n => `${n} apps`,
     locked: 'El PC está bloqueado', lockedHelp: 'Desbloquéalo en el PC y el deck vuelve solo.',
     connecting: 'Conectando…', reconnecting: 'Sin conexión con el PC. Reintentando…', sites: 'Sitios', loose: 'Páginas sueltas',
-    retryNow: 'Reintentar ahora', since: m => m < 1 ? 'Hace un momento' : m < 60 ? `Hace ${m} min` : `Hace ${Math.floor(m / 60)} h`,
+    retryNow: 'Reintentar ahora', narrower: 'Angostar', wider: 'Ensanchar', since: m => m < 1 ? 'Hace un momento' : m < 60 ? `Hace ${m} min` : `Hace ${Math.floor(m / 60)} h`,
     away: {
       sleep: ['🌙', 'El PC está en suspensión', 'Cuando lo despiertes, el deck vuelve solo.'],
       shutdown: ['⏻', 'El PC se está apagando', 'Cuando lo enciendas e inicies sesión, el deck vuelve solo.'],
@@ -37,12 +37,12 @@ const T = {
     mouse: 'Mouse to focus', rearrange: 'Rearrange all', resetTip: 'Press and hold to reset the width',
     tiles: 'Tiles', stack: 'Tabs', list: 'List', fill: 'Fill', prevTab: 'Previous tab', nextTab: 'Next tab',
     pickPin: 'Tap an app to pin or unpin it in its panel. Tap Pin again to finish.',
-    pickApp: 'Tap the app you want to move.', pickPanel: 'Tap the panel where it goes, or Free to free it.',
+    pickApp: 'Tap the apps you want to move (one, or several from the same panel).', pickPanel: n => n === 1 ? 'Tap another one from the same panel, or the panel where it goes (or Free).' : `${n} apps chosen: tap the panel where they go, or Free.`, all: 'All', none: 'None',
     free: 'Free', noFree: 'No free windows.', pages: 'Pages', nothingInFocus: 'Nothing in focus',
     monitors: n => `${n} ${n === 1 ? 'monitor' : 'monitors'}`, apps: n => `${n} apps`,
     locked: 'The PC is locked', lockedHelp: 'Unlock it on the PC and the deck comes back by itself.',
     connecting: 'Connecting…', reconnecting: 'No connection to the PC. Retrying…', sites: 'Sites', loose: 'Single pages',
-    retryNow: 'Retry now', since: m => m < 1 ? 'Just now' : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ago`,
+    retryNow: 'Retry now', narrower: 'Narrower', wider: 'Wider', since: m => m < 1 ? 'Just now' : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ago`,
     away: {
       sleep: ['🌙', 'The PC is asleep', 'When you wake it up, the deck comes back by itself.'],
       shutdown: ['⏻', 'The PC is shutting down', 'When you turn it on and sign in, the deck comes back by itself.'],
@@ -67,13 +67,16 @@ function noIcon(el) { const s = document.createElement('span'); s.className = 'p
 
 let state = null, ws = null, seq = 0;
 let moving = null;            // null | 'app' | 'panel'
-let chosen = null;            // la app elegida para mover
+let picked = [];             // las apps elegidas para mover: una o varias, todas del mismo panel (o de Libres)
+const pickedFrom = () => picked.length ? picked[0].panel || null : undefined;
+const isPicked = a => picked.some(x => x.id === a.id);
+function moveTo(panel) { send('move', { ids: picked.map(a => a.id), panel }); endMove(); }
 let pinning = false;          // modo Anclar: tocar alterna el ancla; sigue prendido hasta tocarlo otra vez
 let minimizing = false, closing = false;   // Minimizar y Cerrar: se apagan tras un toque, como en el deck del PC
 let fulling = false, fullApp = null;       // Pantalla…: la app y, si hay varios monitores, el monitor
 let freeAllArmed = 0;         // «Liberar todas» pide un segundo toque en 4 s
 const anyMode = () => !!moving || pinning || minimizing || closing || fulling;
-function clearModes() { moving = null; chosen = null; pinning = false; minimizing = false; closing = false; fulling = false; fullApp = null; status(''); }
+function clearModes() { moving = null; picked = []; pinning = false; minimizing = false; closing = false; fulling = false; fullApp = null; status(''); }
 let pagesOpen = false, pages = null, site = null;
 
 function lock(on) {
@@ -172,7 +175,7 @@ function renderLeft() {
   const apps = state.monitors.reduce((n, m) => n + m.panels.reduce((k, p) => k + p.apps.filter(a => a.state !== 'Closed').length, 0), 0);
   $('summary').textContent = `${L.monitors(state.monitors.length)} · ${L.apps(apps)}`;
   const f = state.focus, tile = $('focusTile');
-  tile.className = 'focusTile' + (f ? '' : ' empty') + (moving === 'panel' && chosen && (!f || chosen.id !== f.id) ? ' pick' : '');
+  tile.className = 'focusTile' + (f ? '' : ' empty') + (moving === 'panel' && picked.length === 1 && (!f || picked[0].id !== f.id) ? ' pick' : '');
   // Como en el deck del PC: si el teclado está en otra app, se ve a su lado, más pequeña y con borde blanco.
   const use = f && state.foreground && state.foreground !== f.id ? findApp(state.foreground) : null;
   // Como en el deck del PC: debajo del nombre, de qué panel viene.
@@ -187,7 +190,7 @@ function renderLeft() {
   const move = $('move');
   move.classList.toggle('on', !!moving);
   move.querySelector('span').textContent = moving ? L.moving : L.move;
-  if (moving) status(moving === 'app' ? L.pickApp : L.pickPanel);
+  if (moving) status(moving === 'app' ? L.pickApp : L.pickPanel(picked.length));
   $('pin').classList.toggle('on', pinning);
   $('pin').querySelector('span').textContent = pinning ? L.pinning : L.pin;
   if (pinning) status(L.pickPin);
@@ -219,9 +222,25 @@ function renderLeft() {
   for (const b of state.layout || []) {
     const btn = document.createElement('button');
     btn.textContent = b.label; btn.title = L.resetTip; btn.className = b.on ? 'on' : '';
+    // Su parte del ancho, debajo del nombre: los −/+ de abajo la cambian.
+    const share = b.on && (state.widths || []).find(w => w.side === b.key);
+    if (share) { const pct = document.createElement('small'); pct.textContent = `${share.pct} %`; btn.append(document.createElement('br'), pct); }
     btn.onclick = () => send('view', { key: b.key });
     holdToReset(btn);
     lay.appendChild(btn);
+  }
+
+  // −/+ del ancho de cada columna prendida, con su parte del monitor.
+  const widths = $('widths'); widths.innerHTML = '';
+  widths.hidden = !(state.widths || []).length;
+  for (const w of state.widths || []) {
+    const box = document.createElement('div'); box.className = 'width';
+    const minus = document.createElement('button'); minus.textContent = '−'; minus.title = L.narrower;
+    minus.onclick = () => send('nudge', { side: w.side, step: -1 });
+    const plus = document.createElement('button'); plus.textContent = '+'; plus.title = L.wider;
+    plus.onclick = () => send('nudge', { side: w.side, step: 1 });
+    minus.title += ' ' + w.icon; plus.title += ' ' + w.icon; // en el mismo orden que los botones de arriba
+    box.append(minus, plus); widths.appendChild(box);
   }
 
   $('awake').classList.toggle('on', !!state.keepAwake);
@@ -240,7 +259,7 @@ function holdToReset(btn) {
 const findApp = id => [...state.monitors.flatMap(m => m.panels.flatMap(p => p.apps)), ...state.free].find(a => a.id === id);
 
 $('focusTile').onclick = () => {
-  if (moving === 'panel' && chosen) { send('tap', { id: chosen.id }); endMove(); return; } // mover al foco
+  if (moving) { if (picked.length === 1) { send('tap', { id: picked[0].id }); endMove(); } return; } // al foco, sólo una
   if (state && state.focus) send('tap', { id: state.focus.id });
 };
 $('previous').onclick = () => send('previous');
@@ -268,7 +287,7 @@ const fullIcon = () => { $('full').textContent = isFull() ? '🗗' : '⛶'; };
 document.addEventListener('fullscreenchange', fullIcon);
 document.addEventListener('webkitfullscreenchange', fullIcon);
 
-function endMove() { moving = null; chosen = null; status(''); render(); }
+function endMove() { moving = null; picked = []; status(''); render(); }
 
 // --- Paneles ---------------------------------------------------------------------------------------------
 
@@ -279,7 +298,7 @@ function appButton(a) {
   b.className = 'app' + (away ? ' away' : '') + (a.state === 'InFocus' ? ' infocus' : '')
     + (state.foreground === a.id && a.state !== 'InFocus' && !anyMode() ? ' inuse' : '')
     + (a.tab === 'visible' ? ' tabvisible' : '')
-    + (moving === 'app' && canMove(a) ? ' pick' : '') + (chosen && chosen.id === a.id ? ' chosen' : '')
+    + (moving && canMove(a) && !isPicked(a) && (!picked.length || (a.panel || null) === pickedFrom()) ? ' pick' : '') + (isPicked(a) ? ' chosen' : '')
     + (pinning ? (a.canPin ? ' pinnable' + (a.pinned ? ' pinnedOn' : '') : ' away') : '')
     + (minimizing ? (canMinimize(a) ? ' minimizable' + (a.state === 'Parked' ? ' parked' : '') : ' away') : '')
     + (closing ? (canMove(a) ? ' closable' : ' away') : '')
@@ -299,14 +318,15 @@ function appButton(a) {
       return;
     }
     if (moving) {
-      // Elegida la app, todo el panel destino es el destino, también sus iconos: un panel lleno no deja hueco
-      // donde tocar. Lo mismo con Libres. Otra app del mismo panel (que no es destino) cambia la elegida.
-      if (moving === 'panel' && chosen && a.id !== chosen.id) {
-        if (a.panel && a.panel !== chosen.panel) { send('move', { id: chosen.id, panel: a.panel }); endMove(); return; }
-        if (!a.panel && chosen.panel) { send('move', { id: chosen.id, panel: 'free' }); endMove(); return; }
+      // Elegidas, todo otro panel es el destino, también sus iconos: un panel lleno no deja hueco donde tocar. Lo
+      // mismo con Libres. Las del mismo panel (o de Libres, si de ahí vienen) se suman o se quitan.
+      if (picked.length && (a.panel || null) !== pickedFrom()) {
+        if (a.panel) { moveTo(a.panel); return; }
+        if (pickedFrom()) { moveTo('free'); return; }
       }
       if (!canMove(a)) return;
-      if (chosen && chosen.id === a.id) { chosen = null; moving = 'app'; } else { chosen = a; moving = 'panel'; }
+      picked = isPicked(a) ? picked.filter(x => x.id !== a.id) : [...picked, a];
+      moving = picked.length ? 'panel' : 'app';
       render();
       return;
     }
@@ -356,19 +376,32 @@ function panelTools(p) {
   return tools;
 }
 
+// En Mover…, «Todas» elige de un toque las apps del panel (y «Ninguna» las suelta). Sólo en el panel de donde
+// salen las elegidas, o en todos si aún no hay ninguna.
+function pickAll(p) {
+  const tools = document.createElement('div'); tools.className = 'tools';
+  const movable = p.apps.filter(a => canMove(a) && shown(a));
+  if (movable.length < 2 || (picked.length && pickedFrom() !== p.id)) return tools;
+  const every = movable.every(isPicked);
+  const b = document.createElement('button'); b.className = 'pickAll' + (every ? ' on' : ''); b.textContent = every ? L.none : L.all;
+  b.onclick = e => { e.stopPropagation(); picked = every ? [] : movable; moving = picked.length ? 'panel' : 'app'; render(); };
+  tools.appendChild(b);
+  return tools;
+}
+
 function panelCard(p) {
   const card = document.createElement('section');
-  const target = moving === 'panel' && chosen && chosen.panel !== p.id;
+  const target = moving === 'panel' && pickedFrom() !== p.id;
   card.className = 'panel' + (p.off ? ' off' : '') + (target ? ' target' : '');
   const side = { Left: { es: 'izquierda', en: 'left' }, Right: { es: 'derecha', en: 'right' } }[p.side];
   const h3 = document.createElement('h3');
   h3.innerHTML = `<span class="title"><b>${esc(p.name.toUpperCase())}</b> <span>${side ? side[L === T.es ? 'es' : 'en'] : ''}</span></span>`;
-  h3.appendChild(panelTools(p));
+  h3.appendChild(moving ? pickAll(p) : panelTools(p));
   card.appendChild(h3);
   const apps = document.createElement('div'); apps.className = 'apps';
   stable(p).filter(shown).forEach(a => apps.appendChild(appButton(a)));
   card.appendChild(apps);
-  if (target) card.onclick = () => { send('move', { id: chosen.id, panel: p.id }); endMove(); };
+  if (target) card.onclick = () => moveTo(p.id);
   return card;
 }
 
@@ -382,16 +415,27 @@ function render() {
     const row = document.createElement('div'); row.className = 'monitor';
     if (state.monitors.length > 1) row.innerHTML = `<div class="mname${m.connected ? '' : ' gone'}">${esc(m.name)}</div>`;
     const panels = document.createElement('div'); panels.className = 'panels';
-    m.panels.forEach(p => panels.appendChild(panelCard(p)));
+    // Una columna por lado, como en el monitor: dos paneles del mismo lado van uno arriba del otro.
+    const sides = [];
+    for (const p of m.panels) {
+      let col = sides.find(c => c.side === p.side);
+      if (!col) { col = { side: p.side, list: [] }; sides.push(col); }
+      col.list.push(p);
+    }
+    for (const c of sides) {
+      const col = document.createElement('div'); col.className = 'col';
+      c.list.sort((a, b) => (a.slot === 'Lower') - (b.slot === 'Lower')).forEach(p => col.appendChild(panelCard(p)));
+      panels.appendChild(col);
+    }
     row.appendChild(panels); box.appendChild(row);
   }
 
   const free = $('free'); free.innerHTML = state.free.length ? '' : `<small>${esc(L.noFree)}</small>`;
   state.free.forEach(a => free.appendChild(appButton(a)));
   const freeCard = $('freeCard');
-  const releasing = moving === 'panel' && chosen && chosen.panel;
+  const releasing = moving === 'panel' && !!pickedFrom();
   freeCard.classList.toggle('target', !!releasing);
-  freeCard.onclick = releasing ? () => { send('move', { id: chosen.id, panel: 'free' }); endMove(); } : null;
+  freeCard.onclick = releasing ? () => moveTo('free') : null;
 
   const pb = $('pagesBtn');
   pb.hidden = !state.pages && !pagesOpen;

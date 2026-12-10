@@ -342,6 +342,12 @@ public static class Strings
     /// <summary>Moviendo…</summary>
     public static string Deck_Moving => ResourceManager.GetString("Deck_Moving", Culture)!;
 
+    public static string Deck_PickAll => ResourceManager.GetString("Deck_PickAll", Culture)!;
+
+    public static string Deck_PickAllName => ResourceManager.GetString("Deck_PickAllName", Culture)!;
+
+    public static string Deck_PickNone => ResourceManager.GetString("Deck_PickNone", Culture)!;
+
     /// <summary>Pestaña siguiente de {0}</summary>
     public static string Deck_NextTab => ResourceManager.GetString("Deck_NextTab", Culture)!;
 
@@ -1559,4 +1565,25 @@ public static class Strings
 
     /// <summary>Más acciones de {0}</summary>
     public static string Win_More => ResourceManager.GetString("Win_More", Culture)!;
+
+    /// <summary>Foco</summary>
+    public static string Sep_Focus => ResourceManager.GetString("Sep_Focus", Culture)!;
+
+    /// <summary>Arrastra para cambiar el ancho. Doble clic: restablecer.</summary>
+    public static string Sep_TipWidth => ResourceManager.GetString("Sep_TipWidth", Culture)!;
+
+    /// <summary>Arrastra para cambiar el alto. Doble clic: restablecer.</summary>
+    public static string Sep_TipHeight => ResourceManager.GetString("Sep_TipHeight", Culture)!;
+
+    /// <summary>{0} {1} %  ·  {2} {3} %</summary>
+    public static string Sep_Share => ResourceManager.GetString("Sep_Share", Culture)!;
+
+    /// <summary>Separador entre {0} y {1}</summary>
+    public static string Sep_Name => ResourceManager.GetString("Sep_Name", Culture)!;
+
+    /// <summary>Angostar {0}</summary>
+    public static string Deck_Narrower => ResourceManager.GetString("Deck_Narrower", Culture)!;
+
+    /// <summary>Ensanchar {0}</summary>
+    public static string Deck_Wider => ResourceManager.GetString("Deck_Wider", Culture)!;
 }

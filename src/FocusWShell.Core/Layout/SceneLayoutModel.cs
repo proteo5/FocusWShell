@@ -96,6 +96,34 @@ public sealed record ViewWeights(double Left, double Center, double Right)
         };
     }
 
+    /// <summary>Parte mínima de una columna de paneles y del foco al ensanchar o angostar con −/+ (del total visible).</summary>
+    public const double MinColumnShare = 0.08, MinFocusShare = 0.25;
+
+    /// <summary>
+    /// Ensancha (o angosta, con <paramref name="fraction"/> negativa) la columna de un lado a costa del foco, en
+    /// una fracción del ancho visible: los botones −/+ del deck. Ni la columna ni el foco bajan de su mínimo.
+    /// </summary>
+    /// <param name="leftOn">Si la columna izquierda se ve (cuenta en el total).</param>
+    /// <param name="rightOn">Si la derecha se ve.</param>
+    public ViewWeights Nudge(PanelSide side, double fraction, bool leftOn, bool rightOn)
+    {
+        double total = Center + (leftOn ? Left : 0) + (rightOn ? Right : 0);
+        double own = side == PanelSide.Left ? Left : Right;
+        // Si ya estaba bajo un mínimo, no se pasa más allá, pero se puede ir hacia el otro lado.
+        double lo = Math.Min(own, MinColumnShare * total);
+        double hi = Math.Max(own, own + Center - (MinFocusShare * total));
+        double next = Math.Clamp(own + (fraction * total), lo, hi);
+        double center = Center - (next - own);
+        return side == PanelSide.Left ? this with { Left = next, Center = center } : this with { Right = next, Center = center };
+    }
+
+    /// <summary>Qué parte del ancho visible es la columna de ese lado, en porcentaje entero.</summary>
+    public int Share(PanelSide side, bool leftOn, bool rightOn)
+    {
+        double total = Center + (leftOn ? Left : 0) + (rightOn ? Right : 0);
+        return total <= 0 ? 0 : (int)Math.Round(100 * (side == PanelSide.Left ? Left : Right) / total, MidpointRounding.AwayFromZero);
+    }
+
     /// <summary>Si son las mismas proporciones (a menos de medio punto porcentual).</summary>
     public bool SameAs(ViewWeights other)
     {

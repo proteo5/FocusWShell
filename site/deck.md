@@ -32,7 +32,7 @@ In its panel, the focus app has a blue border and **↑**.
 
 **Move…**, **Pin…**, **Minimize…** and **Close…** do not act right away: they wait for you to tap an app, like Shift waits for a key. The «…», the colored bar under them and their position tell them apart.
 
-- **Move…** (yellow): tap an app, then the panel where it goes. Every panel of every monitor is a target at once, and so is the focus: it brings the app to the focus.
+- **Move…** (yellow): tap an app, then the panel where it goes. Every panel of every monitor is a target at once, and so is the focus: it brings the app to the focus. To move several, tap more apps of the same panel (each one gets a yellow border), or **All** in its header, then the panel where they go: they move together. The focus only takes one.
 - **Pin…** (indigo): tap an app to pin it to its panel. A pinned app stays in its panel even when closed, dimmed, and tapping it opens it there.
 - **Minimize…** (teal): tap an app to minimize it in its panel. If it was already minimized, it comes back. The mode turns off after one tap, like **Close…**.
 - **Close…** (red): tap an app to close it, as with its ✕. If it has unsaved work, the app asks.
@@ -41,7 +41,7 @@ Tap the mode button again to cancel.
 
 ## Main screen layout
 
-Turn the **Context** and **Work** columns of the main screen on or off (blue: on). On an ultrawide, an extra **⇠** or **⇢** appears when one side is off. See [the main screen layout]({{ '/concepts/#the-main-screen-layout' | relative_url }}). Long-press a button for **Reset width**.
+Turn the **Context** and **Work** columns of the main screen on or off (blue: on). On an ultrawide, an extra **⇠** or **⇢** appears when one side is off. See [the main screen layout]({{ '/concepts/#the-main-screen-layout' | relative_url }}). Long-press a button for **Reset width**. Below, **−** and **+** make each column narrower or wider (5 % at a time, taken from the focus), with its share of the monitor.
 
 ![Work off on an ultrawide: the extra button brings it to the left]({{ '/assets/img/en/deck-layout.png' | relative_url }})
 
