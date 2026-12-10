@@ -21,6 +21,15 @@ public static class OwnWindows
         _ = PInvoke.SetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE, ex);
     }
 
+    /// <summary>Que los clics la atraviesen (<c>WS_EX_TRANSPARENT</c> en una ventana en capas): sólo se ve.</summary>
+    public static unsafe void MakeClickThrough(nint handle)
+    {
+        var hwnd = new HWND((void*)handle);
+        int ex = PInvoke.GetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE);
+        ex |= (int)(WINDOW_EX_STYLE.WS_EX_TRANSPARENT | WINDOW_EX_STYLE.WS_EX_LAYERED);
+        _ = PInvoke.SetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE, ex);
+    }
+
     /// <summary>
     /// La coloca exactamente en <paramref name="rect"/> (píxeles físicos) y la muestra sin activarla.
     /// Dos pasadas: si cruza a otro DPI, el reescalado de WPF cambiaría el tamaño en la primera.

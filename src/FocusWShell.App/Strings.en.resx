@@ -73,11 +73,14 @@
   <data name="Deck_Mouse" xml:space="preserve"><value>Mouse to focus</value></data>
   <data name="Deck_MouseShort" xml:space="preserve"><value>Mouse</value></data>
   <data name="Deck_MouseTip" xml:space="preserve"><value>Moves the mouse pointer to the center of the focus app (or, if there is none, to the center of the main screen)</value></data>
-  <data name="Deck_Move" xml:space="preserve"><value>Move an app</value></data>
+  <data name="Deck_Move" xml:space="preserve"><value>Move apps</value></data>
   <data name="Deck_MoveHere" xml:space="preserve"><value>Move here</value></data>
   <data name="Deck_MoveHereName" xml:space="preserve"><value>Deck: Move {0} to {1}</value></data>
   <data name="Deck_MoveShort" xml:space="preserve"><value>Move</value></data>
   <data name="Deck_Moving" xml:space="preserve"><value>Moving…</value></data>
+  <data name="Deck_PickAll" xml:space="preserve"><value>All</value></data>
+  <data name="Deck_PickAllName" xml:space="preserve"><value>Choose all the apps of {0} to move them</value></data>
+  <data name="Deck_PickNone" xml:space="preserve"><value>None</value></data>
   <data name="Deck_NextTab" xml:space="preserve"><value>Next tab of {0}</value></data>
   <data name="Deck_NoFree" xml:space="preserve"><value>No free windows.</value></data>
   <data name="Deck_NoPanels" xml:space="preserve"><value>{0} has no panels. Create them in the FocusWShell window, Panels tab: type a name, choose "{0}, left" or "right" and press Create panel.</value></data>
@@ -527,4 +530,11 @@ Restore them now?
   <data name="Activity_PrivateSite" xml:space="preserve"><value>Private browsing</value></data>
   <data name="Activity_SitesCount" xml:space="preserve"><value>{0} sites</value></data>
   <data name="Activity_SitesOne" xml:space="preserve"><value>1 site</value></data>
+  <data name="Sep_Focus" xml:space="preserve"><value>Focus</value></data>
+  <data name="Sep_TipWidth" xml:space="preserve"><value>Drag to change the width. Double-click: reset.</value></data>
+  <data name="Sep_TipHeight" xml:space="preserve"><value>Drag to change the height. Double-click: reset.</value></data>
+  <data name="Sep_Share" xml:space="preserve"><value>{0} {1} %  ·  {2} {3} %</value></data>
+  <data name="Sep_Name" xml:space="preserve"><value>Separator between {0} and {1}</value></data>
+  <data name="Deck_Narrower" xml:space="preserve"><value>Make {0} narrower</value></data>
+  <data name="Deck_Wider" xml:space="preserve"><value>Make {0} wider</value></data>
 </root>

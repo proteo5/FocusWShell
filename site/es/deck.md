@@ -32,7 +32,7 @@ En su panel, la app del foco lleva un borde azul y **↑**.
 
 **Mover…**, **Anclar…**, **Minimizar…** y **Cerrar…** no actúan al momento: esperan a que toques una app, como Mayús espera una tecla. Los «…», la barra de color debajo y su sitio los distinguen.
 
-- **Mover…** (amarillo): toca una app y luego el panel donde va. Todos los paneles de todos los monitores son destino a la vez, y el foco también: lleva la app al foco.
+- **Mover…** (amarillo): toca una app y luego el panel donde va. Todos los paneles de todos los monitores son destino a la vez, y el foco también: lleva la app al foco. Para mover varias, toca más apps del mismo panel (cada una queda con borde amarillo), o **Todas** en su cabecera, y luego el panel donde van: se mueven juntas. El foco sólo recibe una.
 - **Anclar…** (índigo): toca una app para anclarla a su panel. Una app anclada sigue en su panel aunque esté cerrada, atenuada, y tocarla la abre ahí.
 - **Minimizar…** (verde azulado): toca una app para minimizarla en su panel. Si ya estaba minimizada, vuelve. El modo se apaga después de un toque, como **Cerrar…**.
 - **Cerrar…** (rojo): toca una app para cerrarla, como con su ✕. Si tiene algo sin guardar, la app pregunta.
@@ -41,7 +41,7 @@ Toca otra vez el botón del modo para cancelar.
 
 ## Disposición del principal
 
-Prende o apaga las columnas de **Contexto** y **Trabajo** del monitor principal (azul: prendida). En un ultrawide, aparece un **⇠** o **⇢** extra cuando un lado está apagado. Ver [la disposición del principal]({{ '/es/conceptos/#la-disposición-del-principal' | relative_url }}). Deja apretado un botón para **Restablecer ancho**.
+Prende o apaga las columnas de **Contexto** y **Trabajo** del monitor principal (azul: prendida). En un ultrawide, aparece un **⇠** o **⇢** extra cuando un lado está apagado. Ver [la disposición del principal]({{ '/es/conceptos/#la-disposición-del-principal' | relative_url }}). Deja apretado un botón para **Restablecer ancho**. Debajo, **−** y **+** angostan o ensanchan cada columna (un 5 % por toque, a costa del foco), con su parte del monitor.
 
 ![Trabajo apagado en un ultrawide: el botón extra lo trae a la izquierda]({{ '/assets/img/es/deck-layout.png' | relative_url }})
 

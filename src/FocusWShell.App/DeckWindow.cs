@@ -102,7 +102,7 @@ public sealed class DeckWindow : Window
             if (e.NewValue is false)
             {
                 _moving = null;
-                _moveApp = null;
+                _moveApps.Clear();
                 _closing = false;
                 _pinning = false;
                 _powerOpen = false;
@@ -196,12 +196,12 @@ public sealed class DeckWindow : Window
         }
     }
 
-    /// <summary>Si la app elegida para mover ya no está (se cerró), se vuelve a elegir.</summary>
+    /// <summary>Las apps elegidas para mover que ya no están (se cerraron) se sueltan; si no queda ninguna, se vuelve a elegir.</summary>
     private void DropStaleMove(DeckState state)
     {
-        if (_moveApp is { Handle: { } chosen } && !state.Panels.SelectMany(p => p.Apps).Concat(state.Free).Any(a => a.Handle == chosen))
+        var alive = state.Panels.SelectMany(p => p.Apps).Concat(state.Free).Select(a => a.Handle).ToHashSet();
+        if (_moveApps.RemoveAll(a => !alive.Contains(a.Handle)) > 0 && _moveApps.Count == 0 && _moving is not null)
         {
-            _moveApp = null;
             _moving = MoveStep.PickApp;
         }
     }
@@ -242,6 +242,10 @@ public sealed class DeckWindow : Window
             (Label(Strings.Deck_SecView), GridLength.Auto),
             (Buttons(arrangement.Count, arrangement), GridLength.Auto),
         };
+        if (WidthRow(state) is { } widths)
+        {
+            layout.Add((widths, GridLength.Auto));
+        }
 
         Card(Group(null, layout), GridLength.Auto);
         var system = Group(_powerOpen ? Strings.Deck_SecPower : Strings.Deck_SecSystem, [(Buttons(2, SystemButtons()), GridLength.Auto)]);
@@ -436,7 +440,7 @@ public sealed class DeckWindow : Window
         return right;
     }
 
-    /// <summary>Un monitor: su nombre en vertical a la izquierda y sus paneles en columnas.</summary>
+    /// <summary>Un monitor: su nombre en vertical a la izquierda y sus paneles en columnas (los apilados, uno arriba del otro).</summary>
     private Grid MonitorBand(MonitorTab monitor, List<DeckPanel> panels, bool label)
     {
         var band = new Grid();
@@ -457,17 +461,28 @@ public sealed class DeckWindow : Window
             band.Children.Add(name);
         }
 
+        // Una columna por lado, como en el monitor: dos paneles del mismo lado van uno arriba del otro.
         var columns = new Grid();
-        foreach (var _ in panels)
+        var sides = panels.GroupBy(p => p.Side).ToList();
+        foreach (var _ in sides)
         {
             columns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         }
 
-        for (int i = 0; i < panels.Count; i++)
+        for (int i = 0; i < sides.Count; i++)
         {
-            var card = PanelCard(panels[i]);
-            Grid.SetColumn(card, i);
-            columns.Children.Add(card);
+            var stacked = sides[i].OrderBy(p => p.Slot).ToList();
+            var column = new Grid();
+            for (int r = 0; r < stacked.Count; r++)
+            {
+                column.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+                var card = PanelCard(stacked[r]);
+                Grid.SetRow(card, r);
+                column.Children.Add(card);
+            }
+
+            Grid.SetColumn(column, i);
+            columns.Children.Add(column);
         }
 
         band.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -559,7 +574,7 @@ public sealed class DeckWindow : Window
 
     private static string TabKey(string? display) => display ?? "";
 
-    /// <summary>Para la vista previa: «mover-elegir», «mover» (con la primera app de Trabajo elegida) o «cerrar».</summary>
+    /// <summary>Para la vista previa: «mover-elegir», «mover» (con la primera app de Trabajo elegida), «mover-varias» o «cerrar».</summary>
     internal void ShowMode(string? mode, DeckState state)
     {
         if (mode == "mover-elegir")
@@ -570,7 +585,16 @@ public sealed class DeckWindow : Window
         if (mode == "mover")
         {
             _moving = MoveStep.PickPanel;
-            _moveApp = state.Panels.SelectMany(p => p.Apps).FirstOrDefault(a => a.PanelId == "trabajo" && a.Handle is not null);
+            _moveApps.Clear();
+            _moveApps.AddRange(state.Panels.SelectMany(p => p.Apps).Where(a => a.PanelId == "trabajo" && a.Handle is not null).Take(1));
+        }
+
+        if (mode == "mover-varias")
+        {
+            // Dos apps del primer panel que tenga al menos dos que se puedan mover.
+            _moving = MoveStep.PickPanel;
+            _moveApps.Clear();
+            _moveApps.AddRange(state.Panels.Select(p => p.Apps.Where(CanMoveApp).ToList()).FirstOrDefault(a => a.Count >= 2)?.Take(2) ?? []);
         }
 
         _closing = mode == "cerrar";
@@ -1523,17 +1547,17 @@ public sealed class DeckWindow : Window
     /// <summary>El borde del lugar del foco en un modo: el mismo que llevaría su app, o el de destino al mover.</summary>
     private void MarkFocusTarget(Button target, DeckState state)
     {
-        if (_moving == MoveStep.PickPanel && _moveApp is not null && _moveApp.State != ListItemState.InFocus)
+        if (_moving == MoveStep.PickPanel && _moveApps is [{ State: not ListItemState.InFocus }])
         {
             target.BorderBrush = TargetBrush;
             target.BorderThickness = new Thickness(3);
         }
         else if (state.Focus is { Handle: not null } focus)
         {
-            if (_moving == MoveStep.PickApp || _moveApp?.Handle == focus.Handle)
+            if (_moving == MoveStep.PickApp || IsChosen(focus))
             {
                 target.BorderBrush = TargetBrush;
-                target.BorderThickness = new Thickness(_moveApp is null ? 2 : 3);
+                target.BorderThickness = new Thickness(IsChosen(focus) ? 3 : 2);
             }
             else if (_pinning && CanPin(focus))
             {
@@ -1555,11 +1579,11 @@ public sealed class DeckWindow : Window
 
     private async Task TapFocus(DeckState state, Button target)
     {
-        // Mover con otra app elegida: al foco (una libre entra antes en un panel).
-        if (_moving == MoveStep.PickPanel && _moveApp is { Handle: { } h } chosen && chosen.State != ListItemState.InFocus)
+        // Mover con otra app elegida: al foco (una libre entra antes en un panel). El foco recibe sólo una.
+        if (_moving == MoveStep.PickPanel && _moveApps is [{ Handle: { } h, State: not ListItemState.InFocus } chosen])
         {
             _moving = null;
-            _moveApp = null;
+            _moveApps.Clear();
             await Run(true, chosen.PanelId is null ? [new Adopt(h, chosen.Name, DefaultPanel()), new Promote(h)] : [new Promote(h)]);
             return;
         }
@@ -1588,7 +1612,7 @@ public sealed class DeckWindow : Window
         var move = WideButton("⇆  " + (_moving is not null ? Strings.Deck_Moving : shortText ? Strings.Deck_MoveShort : Strings.Deck_Move), true, () =>
         {
             _moving = _moving is null ? MoveStep.PickApp : null;
-            _moveApp = null;
+            _moveApps.Clear();
             _closing = false;
             _pinning = false;
             _minimizing = false;
@@ -1604,7 +1628,7 @@ public sealed class DeckWindow : Window
         {
             _closing = !_closing;
             _moving = null;
-            _moveApp = null;
+            _moveApps.Clear();
             _pinning = false;
             _minimizing = false;
             Render();
@@ -1620,7 +1644,7 @@ public sealed class DeckWindow : Window
         {
             _pinning = !_pinning;
             _moving = null;
-            _moveApp = null;
+            _moveApps.Clear();
             _closing = false;
             _minimizing = false;
             Render();
@@ -1636,7 +1660,7 @@ public sealed class DeckWindow : Window
         {
             _minimizing = !_minimizing;
             _moving = null;
-            _moveApp = null;
+            _moveApps.Clear();
             _closing = false;
             _pinning = false;
             Render();
@@ -1784,6 +1808,56 @@ public sealed class DeckWindow : Window
         menu.Items.Add(reset);
         b.ContextMenu = menu;
         return b;
+    }
+
+    /// <summary>
+    /// −/+ del ancho de cada columna prendida, con su parte del monitor: en una pantalla grande es más fácil que
+    /// atinarle al separador. Cada toque mueve un 5 % del ancho, a costa del foco.
+    /// </summary>
+    private UniformGrid? WidthRow(DeckState state)
+    {
+        bool l = MainArrangement.LeftOn(state.View), r = MainArrangement.RightOn(state.View);
+        var sides = new List<(PanelSide Side, string Icon, string Name)>();
+        if (l)
+        {
+            sides.Add((PanelSide.Left, "◧", ColumnName(state, PanelSide.Left) ?? Strings.Deck_LeftColumn));
+        }
+
+        if (r)
+        {
+            sides.Add((PanelSide.Right, "◨", ColumnName(state, PanelSide.Right) ?? Strings.Deck_RightColumn));
+        }
+
+        if (sides.Count == 0)
+        {
+            return null;
+        }
+
+        var grid = new UniformGrid { Columns = sides.Count, Margin = new Thickness(0, 0, 0, 2) };
+        foreach (var (side, icon, name) in sides)
+        {
+            Task Nudge(double step) => Run(false, new SetProportions(state.View, state.Weights.Nudge(side, step, l, r)));
+            var row = new DockPanel { Margin = new Thickness(0, 0, 8, 8) };
+            var minus = NavButton("−", Core.Text.F(Strings.Deck_Narrower, name), () => Nudge(-0.05));
+            var plus = NavButton("+", Core.Text.F(Strings.Deck_Wider, name), () => Nudge(0.05));
+            minus.Margin = plus.Margin = new Thickness(0);
+            minus.FontSize = plus.FontSize = 20;
+            DockPanel.SetDock(minus, Dock.Left);
+            DockPanel.SetDock(plus, Dock.Right);
+            row.Children.Add(minus);
+            row.Children.Add(plus);
+            row.Children.Add(new TextBlock
+            {
+                Text = $"{icon}  {state.Weights.Share(side, l, r)} %",
+                Foreground = TextBrush,
+                FontSize = 14,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+            grid.Children.Add(row);
+        }
+
+        return grid;
     }
 
     /// <summary>El nombre de la columna de ese lado en el principal: el de su primer panel.</summary>
@@ -1998,11 +2072,11 @@ public sealed class DeckWindow : Window
 
         // Al mover, los paneles donde puede ir la app elegida se ponen amarillos y todo el panel es el
         // destino: un toque en cualquier parte la lleva ahí (más fácil con el dedo que un botón).
-        bool target = _moving == MoveStep.PickPanel && _moveApp is { } chosen && chosen.PanelId != panel.Id;
+        bool target = _moving == MoveStep.PickPanel && _moveApps.Count > 0 && MoveFrom != panel.Id;
         UIElement content = body;
         if (target)
         {
-            content = WithTarget(body, "⬇  " + Strings.Deck_MoveHere, Core.Text.F(Strings.Deck_MoveHereName, _moveApp!.Name, panel.Name), () => MoveChosenTo(panel));
+            content = WithTarget(body, "⬇  " + Strings.Deck_MoveHere + Count(), Core.Text.F(Strings.Deck_MoveHereName, ChosenNames(), panel.Name), () => MoveChosenTo(panel));
         }
 
         var zone = DropZone(content, panel);
@@ -2031,7 +2105,7 @@ public sealed class DeckWindow : Window
     private static readonly Brush TargetWash = Frozen(Color.FromArgb(0x55, 0xF2, 0xC1, 0x2E));
 
     /// <summary>Si la app elegida para mover está en un panel: entonces LIBRES es un destino (liberarla).</summary>
-    private bool CanReleaseChosen => _moving == MoveStep.PickPanel && _moveApp is { PanelId: not null };
+    private bool CanReleaseChosen => _moving == MoveStep.PickPanel && _moveApps.Count > 0 && MoveFrom is not null;
 
     /// <summary>
     /// Las ventanas libres. También es un destino: soltar ahí una app (arrastrada, o al moverla con toques)
@@ -2064,7 +2138,7 @@ public sealed class DeckWindow : Window
         bool target = CanReleaseChosen;
         if (target)
         {
-            content = WithTarget(body, "⬇  " + Strings.Deck_ReleaseHere, Core.Text.F(Strings.Deck_ReleaseName, _moveApp!.Name), ReleaseChosen);
+            content = WithTarget(body, "⬇  " + Strings.Deck_ReleaseHere + Count(), Core.Text.F(Strings.Deck_ReleaseName, ChosenNames()), ReleaseChosen);
         }
 
         var card = new Border
@@ -2107,17 +2181,16 @@ public sealed class DeckWindow : Window
         return card;
     }
 
-    /// <summary>Libera la app elegida (vuelve a su sitio original) y sale del modo mover.</summary>
+    /// <summary>Libera las apps elegidas (vuelven a su sitio original) y sale del modo mover.</summary>
     private async Task ReleaseChosen()
     {
-        if (_moveApp is not { Handle: { } h, PanelId: not null })
-        {
-            return;
-        }
-
+        var commands = _moveApps.Where(a => a.PanelId is not null && a.Handle is not null).Select(a => (Command)new Release(a.Handle!.Value)).ToArray();
         _moving = null;
-        _moveApp = null;
-        await Run(false, new Release(h));
+        _moveApps.Clear();
+        if (commands.Length > 0)
+        {
+            await Run(false, commands);
+        }
     }
 
     /// <summary>Pone encima del contenido el velo amarillo de destino, con su texto; un toque hace <paramref name="onTap"/>.</summary>
@@ -2290,12 +2363,13 @@ public sealed class DeckWindow : Window
                 tile.Opacity = 0.4;
             }
         }
-        else if (_moveApp is { } selected && selected.Handle == app.Handle && app.Handle is not null)
+        else if (IsChosen(app))
         {
             tile.BorderBrush = TargetBrush;
             tile.BorderThickness = new Thickness(3);
+            tile.Background = ChosenBrush;
         }
-        else if (_moving == MoveStep.PickApp && app.Handle is not null)
+        else if (_moving is not null && CanMoveApp(app) && (_moveApps.Count == 0 || app.PanelId == MoveFrom))
         {
             tile.BorderBrush = TargetBrush;
             tile.BorderThickness = new Thickness(2);
@@ -2376,20 +2450,65 @@ public sealed class DeckWindow : Window
     /// <summary>Mover con toques: <c>null</c> si no se está moviendo; si no, en qué paso va.</summary>
     private MoveStep? _moving;
 
-    /// <summary>La app elegida para mover.</summary>
-    private DeckApp? _moveApp;
+    /// <summary>Las apps elegidas para mover: una o varias, todas del mismo panel (o de LIBRES), en el orden en que se tocaron.</summary>
+    private readonly List<DeckApp> _moveApps = [];
 
-    /// <summary>Mueve la app elegida a un panel (como al soltarla arrastrada) y sale del modo mover.</summary>
+    /// <summary>El panel de donde salen las elegidas (<c>null</c>: de LIBRES).</summary>
+    private string? MoveFrom => _moveApps.Count > 0 ? _moveApps[0].PanelId : null;
+
+    private bool IsChosen(DeckApp app) => app.Handle is not null && _moveApps.Any(a => a.Handle == app.Handle);
+
+    private static bool CanMoveApp(DeckApp app) => app.Handle is not null && !Away(app);
+
+    /// <summary>Cuántas van, si son varias: «Mover aquí (3)».</summary>
+    private string Count() => _moveApps.Count > 1 ? $" ({_moveApps.Count})" : "";
+
+    private string ChosenNames() => string.Join(", ", _moveApps.Select(a => a.Name));
+
+    /// <summary>Fondo de una app elegida para mover: se distinguen de un vistazo las que van.</summary>
+    private static readonly Brush ChosenBrush = Frozen(Color.FromRgb(0x4A, 0x3D, 0x12));
+
+    /// <summary>Mueve las apps elegidas a un panel (como al soltarlas arrastradas), en una pasada, y sale del modo mover.</summary>
     private async Task MoveChosenTo(DeckPanel panel)
     {
-        if (_moveApp is not { Handle: { } h } app)
+        var commands = _moveApps.Where(a => a.Handle is not null && a.PanelId != panel.Id)
+            .Select(a => a.PanelId is null ? (Command)new Adopt(a.Handle!.Value, a.Name, panel.Id) : new SendTo(a.Handle!.Value, panel.Id))
+            .ToArray();
+        _moving = null;
+        _moveApps.Clear();
+        if (commands.Length > 0)
         {
-            return;
+            await Run(false, commands);
+        }
+    }
+
+    /// <summary>En Mover: «Todas» elige las apps del panel de un toque (y «Ninguna» las suelta).</summary>
+    private Button? PickAllButton(DeckPanel panel)
+    {
+        var movable = Visible(StableOrder(panel)).Where(CanMoveApp).ToList();
+        if (movable.Count < 2 || (_moveApps.Count > 0 && MoveFrom != panel.Id))
+        {
+            return null;
         }
 
-        _moving = null;
-        _moveApp = null;
-        await Run(false, app.PanelId is null ? new Adopt(h, app.Name, panel.Id) : new SendTo(h, panel.Id));
+        bool every = movable.All(IsChosen);
+        var b = NavButton(every ? Strings.Deck_PickNone : Strings.Deck_PickAll, Core.Text.F(Strings.Deck_PickAllName, panel.Name), () =>
+        {
+            _moveApps.Clear();
+            if (!every)
+            {
+                _moveApps.AddRange(movable);
+            }
+
+            _moving = _moveApps.Count > 0 ? MoveStep.PickPanel : MoveStep.PickApp;
+            Render();
+            return Task.CompletedTask;
+        });
+        b.Width = double.NaN;
+        b.Padding = new Thickness(14, 0, 14, 0);
+        b.Background = every ? TargetBrush : ChosenBrush;
+        b.Foreground = every ? Brushes.Black : TargetBrush;
+        return b;
     }
     private const string DragFormat = "FocusWShell.DeckApp";
     private Point? _dragStart;
@@ -2476,6 +2595,15 @@ public sealed class DeckWindow : Window
         var tabs = panel.Apps.Where(a => a.State == ListItemState.InPanel && a.Handle is not null).ToList();
         bool cycles = panel.Template is PanelTemplate.Stack or PanelTemplate.Fill && tabs.Count > 1;
         var controls = new StackPanel { Orientation = Orientation.Horizontal };
+        if (_moving is not null)
+        {
+            // Moviendo: «Todas» junto a la presentación.
+            if (PickAllButton(panel) is { } all)
+            {
+                controls.Children.Add(all);
+            }
+        }
+
         if (cycles)
         {
             // En pestañas, la visible es la primera: ▶ pone la segunda; ◀, la última.
@@ -2627,12 +2755,25 @@ public sealed class DeckWindow : Window
 
         if (_moving is not null)
         {
-            if (app.Handle is not null)
+            if (CanMoveApp(app))
             {
-                // Tocar otra vez la elegida la suelta: se vuelve a elegir qué app mover.
-                bool again = _moveApp?.Handle == app.Handle;
-                _moveApp = again ? null : app;
-                _moving = again ? MoveStep.PickApp : MoveStep.PickPanel;
+                // Del mismo panel, se suma o se quita (tocar otra vez una elegida la suelta). De otro (los
+                // demás paneles son destino y no llegan aquí; LIBRES sí), se empieza otra vez con ella.
+                if (IsChosen(app))
+                {
+                    _moveApps.RemoveAll(a => a.Handle == app.Handle);
+                }
+                else
+                {
+                    if (_moveApps.Count > 0 && app.PanelId != MoveFrom)
+                    {
+                        _moveApps.Clear();
+                    }
+
+                    _moveApps.Add(app);
+                }
+
+                _moving = _moveApps.Count > 0 ? MoveStep.PickPanel : MoveStep.PickApp;
                 Render();
             }
 

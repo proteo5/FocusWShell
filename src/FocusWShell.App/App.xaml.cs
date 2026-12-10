@@ -25,6 +25,7 @@ public partial class App : Application
     private GlobalHotkeys? _hotkeys;
     private MainWindow? _main;
     private StripManager? _strips;
+    private SeparatorManager? _separators;
     private ListManager? _lists;
     private ActivityRecorder? _activity;
     private DisplayChangeListener? _displays;
@@ -282,6 +283,15 @@ public partial class App : Application
                 _main.SetStatus(global::FocusWShell.App.MainWindow.Describe(result));
             }
         }));
+        // Tiradores de los separadores (entre columnas y entre paneles apilados): también con el layout.
+        _separators = new SeparatorManager(_controller, result => Dispatcher.BeginInvoke(() =>
+        {
+            if (_main?.IsVisible == true)
+            {
+                _main.Refresh();
+                _main.SetStatus(global::FocusWShell.App.MainWindow.Describe(result));
+            }
+        }));
         // Listas tipo Explorador (ADR 0015): también cambian con el catálogo (apps abiertas o cerradas).
         _lists = new ListManager(
             _controller,
@@ -297,6 +307,7 @@ public partial class App : Application
         _controller.LayoutChanged += () => Dispatcher.BeginInvoke(() =>
         {
             _strips?.Refresh();
+            _separators?.Refresh();
             _lists?.Refresh();
             RefreshDeck();
             _activity?.Observe(); // otra app en el foco
@@ -1310,6 +1321,7 @@ public partial class App : Application
         _showRequested?.Dispose();
         _displays?.Dispose();
         _strips?.CloseAll();
+        _separators?.CloseAll();
         _lists?.CloseAll();
         _hotkeys?.Dispose();
         _controller.Dispose();

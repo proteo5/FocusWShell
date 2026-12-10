@@ -26,6 +26,10 @@ public enum Placement
 /// <param name="Template">Presentación del panel.</param>
 /// <param name="Slot">Arriba o abajo en su columna: como máximo dos paneles por columna.</param>
 /// <param name="Height">Su parte del alto de la columna si la comparte (relativa a la del otro panel).</param>
+/// <param name="Width">
+/// En un auxiliar, la parte del ancho del monitor de su columna (relativa a la de la otra columna). En el
+/// principal no se usa: ahí mandan las proporciones de la disposición.
+/// </param>
 public sealed record Panel(
     string Id,
     string Name,
@@ -33,7 +37,8 @@ public sealed record Panel(
     PanelSide Side,
     PanelTemplate Template = PanelTemplate.Tiles,
     PanelSlot Slot = PanelSlot.Upper,
-    double Height = 1)
+    double Height = 1,
+    double Width = 1)
 {
     /// <summary>Modo de la lista, si su presentación es <see cref="PanelTemplate.List"/> (ADR 0015).</summary>
     public ListLayout ListLayout { get; init; }
@@ -172,6 +177,12 @@ public sealed record MovePanel(string PanelId, string? Display, PanelSide Side, 
 /// relativos: p. ej. los altos en píxeles de cada banda.
 /// </summary>
 public sealed record SplitColumn(string UpperId, double UpperHeight, string LowerId, double LowerHeight) : Command;
+
+/// <summary>
+/// Reparte el ancho de un monitor auxiliar entre su columna izquierda y la derecha (pesos relativos). Lo
+/// guardan todos los paneles de cada columna.
+/// </summary>
+public sealed record SetColumnWidths(string Display, double LeftWidth, double RightWidth) : Command;
 
 /// <summary>Cambia el modo de la lista de un panel: iconos grandes, lista o detalles (ADR 0015).</summary>
 public sealed record SetListLayout(string PanelId, ListLayout Layout) : Command;
@@ -448,6 +459,7 @@ public sealed class Workspace
         MovePanel c => DoMovePanel(c),
         SetPresentation c => DoSetPresentation(c),
         SplitColumn c => DoSplitColumn(c),
+        SetColumnWidths c => DoSetColumnWidths(c),
         SetListLayout c => DoSetListLayout(c),
         DeletePanel c => DoDeletePanel(c.PanelId),
         DisplayRemoved c => DoDisplayRemoved(c.Display),
@@ -799,6 +811,29 @@ public sealed class Workspace
         _panels[_panels.IndexOf(upper)] = upper with { Height = c.UpperHeight };
         _panels[_panels.IndexOf(lower)] = lower with { Height = c.LowerHeight };
         return CommandOutcome.Accept(new ApplyLayout());
+    }
+
+    private CommandOutcome DoSetColumnWidths(SetColumnWidths c)
+    {
+        static bool Valid(double w) => w > 0 && !double.IsInfinity(w);
+        if (!Valid(c.LeftWidth) || !Valid(c.RightWidth))
+        {
+            return CommandOutcome.Reject(Strings.Rej_WeightsPositive);
+        }
+
+        bool changed = false;
+        for (int i = 0; i < _panels.Count; i++)
+        {
+            var p = _panels[i];
+            if (p.Display is not null && string.Equals(p.Display, c.Display, StringComparison.OrdinalIgnoreCase))
+            {
+                double width = p.Side == PanelSide.Left ? c.LeftWidth : c.RightWidth;
+                changed |= p.Width != width;
+                _panels[i] = p with { Width = width };
+            }
+        }
+
+        return changed ? CommandOutcome.Accept(new ApplyLayout()) : CommandOutcome.Accept();
     }
 
     private CommandOutcome DoSetPresentation(SetPresentation c)

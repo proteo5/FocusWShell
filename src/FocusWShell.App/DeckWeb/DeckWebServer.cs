@@ -572,18 +572,37 @@ public sealed class DeckWebServer : IAsyncDisposable
             case "tap" when App() is { } app:
                 await Tap(app);
                 break;
-            case "move" when App() is { Handle: { } h } app:
+            case "move":
+                // Una app («id») o varias («ids»), en una sola pasada y en el orden en que llegan.
                 var panel = root.GetProperty("panel").GetString();
-                if (panel == "free")
+                bool known = panel == "free" || _state().Panels.Any(p => p.Id == panel);
+                var moves = new List<Command>();
+                var ids = root.TryGetProperty("ids", out var many) && many.ValueKind == JsonValueKind.Array
+                    ? many.EnumerateArray().Take(64).Select(e => e.GetString()).ToList()
+                    : [root.TryGetProperty("id", out var one) ? one.GetString() : null];
+                foreach (var app in ids.Select(Lookup).OfType<DeckApp>().DistinctBy(a => a.Handle))
                 {
-                    if (app.PanelId is not null)
+                    if (!known || app.Handle is not { } h)
                     {
-                        await Run(new Release(h));
+                        continue;
+                    }
+
+                    if (panel == "free")
+                    {
+                        if (app.PanelId is not null)
+                        {
+                            moves.Add(new Release(h));
+                        }
+                    }
+                    else if (panel != app.PanelId)
+                    {
+                        moves.Add(app.PanelId is null ? new Adopt(h, app.Name, panel!) : new SendTo(h, panel!));
                     }
                 }
-                else if (panel is not null && panel != app.PanelId && _state().Panels.Any(p => p.Id == panel))
+
+                if (moves.Count > 0)
                 {
-                    await Run(app.PanelId is null ? new Adopt(h, app.Name, panel) : new SendTo(h, panel));
+                    await Run([.. moves]);
                 }
 
                 break;
@@ -610,6 +629,19 @@ public sealed class DeckWebServer : IAsyncDisposable
             case "resetWidth":
                 await Run(new SetProportions(_state().View, null));
                 break;
+            case "nudge" when root.TryGetProperty("side", out var nudgeSide) && root.TryGetProperty("step", out var nudgeStep):
+            {
+                // −/+ del ancho de una columna del principal: un 5 % del ancho visible, a costa del foco.
+                var now = _state();
+                var side = nudgeSide.GetString() == "right" ? PanelSide.Right : PanelSide.Left;
+                bool l = MainArrangement.LeftOn(now.View), r = MainArrangement.RightOn(now.View);
+                if (side == PanelSide.Left ? l : r)
+                {
+                    await Run(new SetProportions(now.View, now.Weights.Nudge(side, Math.Sign(nudgeStep.GetInt32()) * 0.05, l, r)));
+                }
+
+                break;
+            }
             case "minimize" when App() is { Handle: { } h, PanelId: not null, State: not ListItemState.Unmovable } app:
                 await Run(app.State == ListItemState.Parked ? new Restore(h) : new Park(h));
                 break;
@@ -743,6 +775,24 @@ public sealed class DeckWebServer : IAsyncDisposable
     /// La disposición del principal, como en el deck del PC (<c>DeckWindow.ArrangementButtons</c>): prender y
     /// apagar cada columna y, en un ultrawide, traer una al otro lado.
     /// </summary>
+    /// <summary>La parte del ancho de cada columna prendida del principal, para sus botones −/+.</summary>
+    private static List<object> Widths(DeckState s)
+    {
+        bool l = MainArrangement.LeftOn(s.View), r = MainArrangement.RightOn(s.View);
+        var widths = new List<object>();
+        if (l)
+        {
+            widths.Add(new { side = "left", icon = "◧", pct = s.Weights.Share(PanelSide.Left, l, r) });
+        }
+
+        if (r)
+        {
+            widths.Add(new { side = "right", icon = "◨", pct = s.Weights.Share(PanelSide.Right, l, r) });
+        }
+
+        return widths;
+    }
+
     private static List<LayoutButton> Layout(DeckState s)
     {
         string Column(PanelSide side, string fallback) =>
@@ -826,6 +876,7 @@ public sealed class DeckWebServer : IAsyncDisposable
                             id = p.Id,
                             name = p.Name,
                             side = p.Side.ToString(),
+                            slot = p.Slot.ToString(),
                             template = p.Template.ToString(),
                             canFill = p.Display is not null,
                             tabs = Tabs(p).Count,
@@ -851,6 +902,7 @@ public sealed class DeckWebServer : IAsyncDisposable
                 free,
                 pages = _pageTitles() && s.Browsers.Count > 0,
                 layout = Layout(s).Select(b => new { key = b.Key, label = b.Label, on = b.On }).ToList(),
+                widths = Widths(s),
                 keepAwake = _actions.KeepAwake(),
                 canRearrange = _actions.CanRearrange(),
             };

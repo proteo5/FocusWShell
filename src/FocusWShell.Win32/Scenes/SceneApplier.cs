@@ -29,6 +29,9 @@ public sealed record PanelAssignment(string Id, string Title, PanelSide Side, Pa
 
     /// <summary>Su parte del alto de la columna si la comparte.</summary>
     public double Height { get; init; } = 1;
+
+    /// <summary>En un auxiliar, la parte del ancho del monitor de su columna (relativa a la otra).</summary>
+    public double Width { get; init; } = 1;
 }
 
 /// <summary>Paneles de un monitor auxiliar, de izquierda a derecha (ADR 0008).</summary>
@@ -318,7 +321,7 @@ public sealed class SceneApplier
                 a.Panels
                     .OrderBy(p => p.Side)
                     .ThenBy(p => p.Slot)
-                    .Select(p => Scrolled(new PanelInput(p.Id, p.Side, 1, p.Template, p.Windows.Select(w => ToLayout(w, a.Display.Dpi)).ToList()) { Title = p.Title, Slot = p.Slot, Height = p.Height }))
+                    .Select(p => Scrolled(new PanelInput(p.Id, p.Side, p.Width, p.Template, p.Windows.Select(w => ToLayout(w, a.Display.Dpi)).ToList()) { Title = p.Title, Slot = p.Slot, Height = p.Height }))
                     .ToList(),
                 _options.Gap,
                 Scale(_options.PanelTopInset, a.Display.Dpi))

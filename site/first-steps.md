@@ -75,7 +75,7 @@ In **Home**, under **Main screen layout**, turn the **Context** and **Work** col
 - **One on**: the focus with one panel beside it. Best on a regular monitor.
 - **Both off**: the focus fills the screen. Best when your panels live on other monitors.
 
-When a column is off, its apps wait minimized in their panel. To change a width, drag the border between two windows; **Reset width** goes back to the default.
+When a column is off, its apps wait minimized in their panel. To change a width, drag the handle (⋮) in the middle of the line between two columns; double-click it to go back to the default.
 
 ## Step 6. Use your other monitors
 

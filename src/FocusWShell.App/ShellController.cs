@@ -136,6 +136,36 @@ public sealed class ShellController : IDisposable
         }
     }
 
+    /// <summary>
+    /// Los separadores que se pueden arrastrar (entre columnas y entre paneles apilados), según el último
+    /// layout. Ninguno en el monitor de una pantalla completa.
+    /// </summary>
+    public IReadOnlyList<LayoutSeparator> Separators()
+    {
+        lock (_gate)
+        {
+            if (_lastReport is null || _workspace.Windows.Count == 0)
+            {
+                return [];
+            }
+
+            var view = MainArrangement.Effective(_workspace.View, _ultrawide);
+            var all = LayoutSeparators.Build(
+                _lastReport.Layout.Principal,
+                _lastReport.Layout.Aux,
+                _workspace.Panels,
+                view,
+                _workspace.ProportionsOf(view),
+                (ColumnName(PanelSide.Left), Strings.Sep_Focus, ColumnName(PanelSide.Right)));
+            return all.Where(s => !IsPaused(s.Vertical
+                ? new PixelRect(s.Position - 1, s.Start, s.Position + 1, s.End)
+                : new PixelRect(s.Start, s.Position - 1, s.End, s.Position + 1))).ToList();
+        }
+
+        string ColumnName(PanelSide side) =>
+            _workspace.Panels.Where(p => p.Display is null && p.Side == side).OrderBy(p => p.Slot).Select(p => p.Name).FirstOrDefault() ?? "";
+    }
+
     private AppFullscreenWatcher? _appFullscreen;
 
     /// <summary>
@@ -1484,7 +1514,7 @@ public sealed class ShellController : IDisposable
             }
 
             var panels = _workspace.Panels
-                .Select(p => new ScenePanel(p.Id, p.Name, AuxIndex(p.Display), p.Side, p.Template, p.Slot, p.Height))
+                .Select(p => new ScenePanel(p.Id, p.Name, AuxIndex(p.Display), p.Side, p.Template, p.Slot, p.Height, p.Width))
                 .ToList();
             scene = new SavedScene(name.Trim(), windows)
             {
@@ -1535,7 +1565,7 @@ public sealed class ShellController : IDisposable
             .Select(m => new SceneEntry(m.Window.Handle, m.Entry.Label, m.Entry.PanelId ?? Workspace.WorkPanel, m.Entry.Placement) { Size = m.Entry.Size })
             .ToList();
         var panels = scene.Panels
-            .Select(p => new Panel(p.Id, p.Name, DisplayOf(p.AuxIndex), p.Side, p.Template, p.Slot, p.Height))
+            .Select(p => new Panel(p.Id, p.Name, DisplayOf(p.AuxIndex), p.Side, p.Template, p.Slot, p.Height, p.Width))
             .ToList();
         var result = Execute(new ApplyScene(entries, panels) { View = scene.View, Weights = scene.Weights });
 
@@ -2269,7 +2299,7 @@ public sealed class ShellController : IDisposable
         List<WindowSnapshot> Map(IEnumerable<nint> handles) =>
             handles.Where(Here).Select(h => _snapshots[h]).ToList();
         PanelAssignment? Assign(PanelView? v) =>
-            v is null ? null : new PanelAssignment(v.Panel.Id, v.Panel.Name, v.Panel.Side, v.Panel.Template, Map(v.Windows)) { Slot = v.Panel.Slot, Height = v.Panel.Height };
+            v is null ? null : new PanelAssignment(v.Panel.Id, v.Panel.Name, v.Panel.Side, v.Panel.Template, Map(v.Windows)) { Slot = v.Panel.Slot, Height = v.Panel.Height, Width = v.Panel.Width };
 
         var assignment = new SceneAssignment(
             Map(c.Context),

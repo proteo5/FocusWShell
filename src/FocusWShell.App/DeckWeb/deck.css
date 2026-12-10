@@ -45,7 +45,12 @@ small { color: var(--dim); font-size: 11px; }
 .app.inuse { outline: 2px solid var(--text); outline-offset: -2px; }
 .app.tabvisible { border-bottom: 3px solid var(--dim); }
 .app.pick { outline: 2px solid var(--yellow); outline-offset: -2px; }
-.app.chosen { outline: 3px solid var(--yellow); outline-offset: -3px; }
+.app.chosen { outline: 3px solid var(--yellow); outline-offset: -3px; background: rgba(242, 193, 46, .22); }
+/* Mover varias: cada elegida lleva ✓ (el 📌 queda a la derecha). */
+.app.chosen::before { content: '✓'; position: absolute; top: 2px; left: 6px; color: var(--yellow); font-weight: 700; font-size: 16px; }
+.app.fullable.chosen::before { content: none; }
+.tools button.pickAll { width: auto; padding: 0 14px; font-size: 14px; background: #4a3d12; color: var(--yellow); }
+.tools button.pickAll.on { background: var(--yellow); color: #000; }
 .app .pin { position: absolute; top: 2px; right: 4px; font-size: 10px; }
 .bottom { display: flex; gap: 8px; min-height: 120px; }
 .free { flex: 1; }
@@ -171,3 +176,31 @@ body.offline #offScreen { display: flex; position: fixed; inset: 0; flex-directi
 #offScreen small { font-size: 14px; max-width: 420px; }
 #offScreen .since { font-size: 12px; opacity: .7; }
 #offScreen button { margin-top: 14px; min-height: 48px; padding: 0 22px; font-size: 16px; }
+
+/* −/+ del ancho de cada columna del principal: en una sola fila, para no empujar «Sistema» fuera de la pantalla. */
+.widths { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 6px; }
+.widths[hidden] { display: none; }
+.width { display: flex; gap: 4px; min-width: 0; }
+.width button { flex: 1; min-width: 0; min-height: 40px; height: 40px; font-size: 22px; padding: 0; }
+.layoutRow button { line-height: 1.15; }
+.layoutRow button small { color: inherit; opacity: .85; font-size: 11px; }
+
+/* Cabecera de un panel angosto: el nombre y los botones nunca se encimen ni se salgan del panel; si no
+   caben en una línea, los botones bajan a la siguiente. Las apps se achican para que quepan dos por fila. */
+.panel { container-type: inline-size; min-width: 0; }
+.panel h3 { flex-wrap: wrap; row-gap: 4px; }
+.panel h3 .title { flex: 1 1 64px; }
+.tools { flex-wrap: wrap; margin-left: auto; max-width: 100%; }
+@container (max-width: 260px) {
+  .tools { gap: 2px; }
+  .tools .gap { width: 2px; }
+  .tools button { width: 32px; min-height: 32px; height: 32px; font-size: 13px; }
+  .apps { gap: 4px; }
+  .app { width: calc(50% - 2px); min-width: 64px; height: 64px; gap: 3px; font-size: 11px; }
+  .app img, .app .ph { width: 24px; height: 24px; }
+  .app span { max-width: 100%; }
+}
+
+/* Dos paneles del mismo lado: uno arriba del otro, en la misma columna (como en el monitor). */
+.col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.col > .panel { flex: 1; }
