@@ -136,6 +136,15 @@ public sealed class ShellController : IDisposable
         }
     }
 
+    /// <summary>Las ventanas que el layout coloca (gestionadas y no sacadas del layout): las demás son libres.</summary>
+    public IReadOnlySet<nint> LaidOutHandles()
+    {
+        lock (_gate)
+        {
+            return _workspace.Windows.Where(m => !m.Detached).Select(m => m.Handle).ToHashSet();
+        }
+    }
+
     /// <summary>
     /// Los separadores que se pueden arrastrar (entre columnas y entre paneles apilados), según el último
     /// layout. Ninguno en el monitor de una pantalla completa.
