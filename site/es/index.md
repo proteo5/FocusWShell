@@ -20,6 +20,14 @@ description: Un gestor de atención visual para Windows. Una app en el foco, las
 
 ![Una app en el foco, en medio del monitor principal; las demás en paneles alrededor y en otros monitores; el deck en una tablet; y las ventanas libres aparte]({{ '/assets/img/es/concept.svg' | relative_url }})
 
+<figure class="video" markdown="0">
+  <video controls preload="metadata" playsinline poster="{{ '/assets/video/focuswshell-explained.jpg' | relative_url }}" aria-label="FocusWShell explicado en un minuto">
+    <source src="{{ '/assets/video/focuswshell-explained.mp4' | relative_url }}" type="video/mp4">
+    <a href="{{ '/assets/video/focuswshell-explained.mp4' | relative_url }}">Descargar el video (MP4, 5 MB)</a>
+  </video>
+  <figcaption>FocusWShell en un minuto (1:19, en inglés con subtítulos). Hecho con <a href="https://gitdiagram.com/proteo5/focuswshell/video">GitDiagram</a>.</figcaption>
+</figure>
+
 <div class="features" markdown="0">
   <div class="feature"><h3>Primero el foco</h3><p>Una ventana sólo cambia de lugar cuando tú lo decides. Un mensaje del chat o una notificación nunca se apoderan del foco.</p></div>
   <div class="feature"><h3>Se adapta a tus monitores</h3><p>Columnas de paneles a los dos lados en un ultrawide, una junto al foco en un monitor normal, o solo foco si los paneles viven en otros monitores.</p></div>

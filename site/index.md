@@ -19,6 +19,14 @@ permalink: /
 
 ![One app in the focus, in the middle of the main monitor; the rest in panels around it and on other monitors; the deck on a tablet; and the free windows apart]({{ '/assets/img/en/concept.svg' | relative_url }})
 
+<figure class="video" markdown="0">
+  <video controls preload="metadata" playsinline poster="{{ '/assets/video/focuswshell-explained.jpg' | relative_url }}" aria-label="FocusWShell explained in a minute">
+    <source src="{{ '/assets/video/focuswshell-explained.mp4' | relative_url }}" type="video/mp4">
+    <a href="{{ '/assets/video/focuswshell-explained.mp4' | relative_url }}">Download the video (MP4, 5 MB)</a>
+  </video>
+  <figcaption>FocusWShell in a minute (1:19, with captions). Made with <a href="https://gitdiagram.com/proteo5/focuswshell/video">GitDiagram</a>.</figcaption>
+</figure>
+
 <div class="features" markdown="0">
   <div class="feature"><h3>Focus first</h3><p>A window only changes place when you decide. A chat message or a notification never takes over the focus.</p></div>
   <div class="feature"><h3>Fits your monitors</h3><p>Panel columns on both sides of an ultrawide, one beside the focus on a regular screen, or focus only when the panels live on other monitors.</p></div>
