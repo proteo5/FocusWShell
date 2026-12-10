@@ -4,6 +4,19 @@ All notable changes to FocusWShell. Each release has its notes in [`.github/rele
 
 Todos los cambios importantes de FocusWShell. Cada versión tiene sus notas en [`.github/release-notes/`](.github/release-notes/).
 
+## 0.8.0-alpha
+
+Move several apps at once, visible handles to resize, and −/+ widths in the deck. / Mover varias apps a la vez, tiradores visibles para cambiar tamaños y anchos con −/+ en el deck.
+
+- Move…: pick several apps of the same panel (or All) and move them together, in the deck on the PC and on the network. / Mover…: elige varias apps del mismo panel (o Todas) y muévelas juntas, en el deck del PC y en el de la red.
+- A handle (⋮ / ⋯) in the middle of each separator: drag it to change widths and heights, double-click to reset. / Un tirador (⋮ / ⋯) a la mitad de cada separador: arrástralo para cambiar anchos y altos; doble clic para restablecer.
+- The two columns of another monitor can now have different widths. / Las dos columnas de otro monitor ya pueden tener anchos distintos.
+- −/+ for each column of the main screen in both decks. / −/+ para cada columna del principal en los dos decks.
+- The deck stacks panels of the same column like on the monitor, and fits small tablets better. / El deck apila los paneles de una misma columna como en el monitor, y se adapta mejor a tablets pequeñas.
+- The deck on the network tells you when the PC is asleep or off, and comes back by itself. / El deck en la red avisa cuando el PC está dormido o apagado, y vuelve solo.
+
+Notes / Notas: [v0.8.0-alpha](.github/release-notes/v0.8.0-alpha.md)
+
 ## 0.7.1-alpha
 
 The deck on the network locks when the PC locks, and no longer shows closed apps you didn't pin. / El deck en la red se bloquea cuando se bloquea el PC, y ya no muestra las apps cerradas que no anclaste.
