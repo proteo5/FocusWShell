@@ -151,36 +151,15 @@ public class LayoutSeparatorsTests
     }
 }
 
-/// <summary>Los botones −/+ del deck: ensanchan o angostan una columna a costa del foco.</summary>
-public class NudgeTests
+/// <summary>La parte del ancho de cada columna que muestra el deck.</summary>
+public class ShareTests
 {
-    [Fact]
-    public void PlusWidensTheColumnByAShareOfTheVisibleWidthTakenFromTheFocus()
-    {
-        var w = new ViewWeights(20, 50, 30).Nudge(PanelSide.Left, 0.05, leftOn: true, rightOn: true);
-
-        Assert.Equal(new ViewWeights(25, 45, 30), w);
-        Assert.Equal(25, w.Share(PanelSide.Left, true, true));
-    }
-
     [Fact]
     public void AColumnThatIsOffDoesNotCountInTheTotal()
     {
-        var w = new ViewWeights(20, 60, 999).Nudge(PanelSide.Left, 0.05, leftOn: true, rightOn: false);
+        var w = new ViewWeights(20, 60, 20);
 
-        Assert.Equal(24, w.Left);
-        Assert.Equal(56, w.Center);
-        Assert.Equal(999, w.Right);
-    }
-
-    [Fact]
-    public void NeitherTheColumnNorTheFocusGoBelowTheirMinimum()
-    {
-        var narrow = new ViewWeights(10, 60, 30).Nudge(PanelSide.Left, -0.05, true, true);
-        var wide = new ViewWeights(40, 28, 32).Nudge(PanelSide.Right, 0.05, true, true);
-
-        Assert.Equal(8, narrow.Left, 6);
-        Assert.Equal(25, wide.Center, 6);
-        Assert.Equal(35, wide.Right, 6);
+        Assert.Equal(20, w.Share(PanelSide.Left, leftOn: true, rightOn: true));
+        Assert.Equal(25, w.Share(PanelSide.Left, leftOn: true, rightOn: false));
     }
 }

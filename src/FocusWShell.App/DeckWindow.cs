@@ -242,11 +242,6 @@ public sealed class DeckWindow : Window
             (Label(Strings.Deck_SecView), GridLength.Auto),
             (Buttons(arrangement.Count, arrangement), GridLength.Auto),
         };
-        if (WidthRow(state) is { } widths)
-        {
-            layout.Add((widths, GridLength.Auto));
-        }
-
         Card(Group(null, layout), GridLength.Auto);
         var system = Group(_powerOpen ? Strings.Deck_SecPower : Strings.Deck_SecSystem, [(Buttons(2, SystemButtons()), GridLength.Auto)]);
         system.Margin = new Thickness(0, 0, 0, 8); // abajo, alineada con LIBRES
@@ -1808,56 +1803,6 @@ public sealed class DeckWindow : Window
         menu.Items.Add(reset);
         b.ContextMenu = menu;
         return b;
-    }
-
-    /// <summary>
-    /// −/+ del ancho de cada columna prendida, con su parte del monitor: en una pantalla grande es más fácil que
-    /// atinarle al separador. Cada toque mueve un 5 % del ancho, a costa del foco.
-    /// </summary>
-    private UniformGrid? WidthRow(DeckState state)
-    {
-        bool l = MainArrangement.LeftOn(state.View), r = MainArrangement.RightOn(state.View);
-        var sides = new List<(PanelSide Side, string Icon, string Name)>();
-        if (l)
-        {
-            sides.Add((PanelSide.Left, "◧", ColumnName(state, PanelSide.Left) ?? Strings.Deck_LeftColumn));
-        }
-
-        if (r)
-        {
-            sides.Add((PanelSide.Right, "◨", ColumnName(state, PanelSide.Right) ?? Strings.Deck_RightColumn));
-        }
-
-        if (sides.Count == 0)
-        {
-            return null;
-        }
-
-        var grid = new UniformGrid { Columns = sides.Count, Margin = new Thickness(0, 0, 0, 2) };
-        foreach (var (side, icon, name) in sides)
-        {
-            Task Nudge(double step) => Run(false, new SetProportions(state.View, state.Weights.Nudge(side, step, l, r)));
-            var row = new DockPanel { Margin = new Thickness(0, 0, 8, 8) };
-            var minus = NavButton("−", Core.Text.F(Strings.Deck_Narrower, name), () => Nudge(-0.05));
-            var plus = NavButton("+", Core.Text.F(Strings.Deck_Wider, name), () => Nudge(0.05));
-            minus.Margin = plus.Margin = new Thickness(0);
-            minus.FontSize = plus.FontSize = 20;
-            DockPanel.SetDock(minus, Dock.Left);
-            DockPanel.SetDock(plus, Dock.Right);
-            row.Children.Add(minus);
-            row.Children.Add(plus);
-            row.Children.Add(new TextBlock
-            {
-                Text = $"{icon}  {state.Weights.Share(side, l, r)} %",
-                Foreground = TextBrush,
-                FontSize = 14,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-            });
-            grid.Children.Add(row);
-        }
-
-        return grid;
     }
 
     /// <summary>El nombre de la columna de ese lado en el principal: el de su primer panel.</summary>

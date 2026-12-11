@@ -62,6 +62,9 @@ public sealed class FocusSwitchWatcher : IDisposable
     /// <summary>Un clic en la barra de tareas tiene que activar la ventana enseguida.</summary>
     private static readonly TimeSpan TaskbarWindow = TimeSpan.FromSeconds(2);
 
+    /// <summary>Un gesto lleva la última tecla o el último movimiento del ratón como mucho este tiempo atrás.</summary>
+    private static readonly TimeSpan UserInputWindow = TimeSpan.FromSeconds(2);
+
     /// <summary>El eco del selector llega pocos milisegundos después de la ventana elegida.</summary>
     private static readonly TimeSpan EchoWindow = TimeSpan.FromMilliseconds(400);
 
@@ -180,6 +183,14 @@ public sealed class FocusSwitchWatcher : IDisposable
         // Esc en el selector, o un clic en la barra que vuelve a la misma ventana: no es un cambio.
         if (gesture is SwitchGesture.AltTab or SwitchGesture.TaskView or SwitchGesture.Taskbar && hwnd == _lastWindow)
         {
+            gesture = SwitchGesture.Other;
+        }
+
+        // Un gesto es del usuario: tuvo que haber teclado o ratón hace nada. Si no, fue Windows o una app que se
+        // activó sola (una ventana que se cerró y el primer plano pasó por la barra de tareas, un aviso…).
+        if (gesture != SwitchGesture.Other && WindowEnumerator.IdleTime() is var idle && idle > UserInputWindow)
+        {
+            Core.DiagLog.Write("gesto", $"descartado {gesture} hacia «{cls}» {hwnd:X}: sin teclado ni ratón hace {idle.TotalSeconds:0.#} s");
             gesture = SwitchGesture.Other;
         }
 

@@ -63,7 +63,7 @@ When a column is off, its apps are minimized and wait in their panel; tapping on
 
 On an **ultrawide** monitor (21:9 or wider) there are two more: with one side off, an extra button brings the other column to that side, so both panels sit together and the focus goes to the edge: *Context · Work · focus*, or *focus · Work · Context*.
 
-Each layout remembers its widths. To change them, drag the **handle** (a small bar with ⋮) in the middle of the line between two columns: while you drag, a line and the share of each side show where it will be. Double-click the handle to go back to the default. You can also drag the border between two windows, use **−** and **+** in the deck, or **Reset width** in the menu of the layout buttons.
+Each layout remembers its widths. To change them, drag the **handle** (a small bar with ⋮) in the middle of the line between two columns: while you drag, a line and the share of each side show where it will be. Double-click the handle to go back to the default. You can also drag the border between two windows, or use **Reset width** in the menu of the layout buttons.
 
 The same handles split the width between the two columns of another monitor, and the height between two stacked panels (with ⋯).
 

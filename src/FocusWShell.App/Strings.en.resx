@@ -535,6 +535,4 @@ Restore them now?
   <data name="Sep_TipHeight" xml:space="preserve"><value>Drag to change the height. Double-click: reset.</value></data>
   <data name="Sep_Share" xml:space="preserve"><value>{0} {1} %  ·  {2} {3} %</value></data>
   <data name="Sep_Name" xml:space="preserve"><value>Separator between {0} and {1}</value></data>
-  <data name="Deck_Narrower" xml:space="preserve"><value>Make {0} narrower</value></data>
-  <data name="Deck_Wider" xml:space="preserve"><value>Make {0} wider</value></data>
 </root>

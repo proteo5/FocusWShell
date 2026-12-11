@@ -1580,10 +1580,4 @@ public static class Strings
 
     /// <summary>Separador entre {0} y {1}</summary>
     public static string Sep_Name => ResourceManager.GetString("Sep_Name", Culture)!;
-
-    /// <summary>Angostar {0}</summary>
-    public static string Deck_Narrower => ResourceManager.GetString("Deck_Narrower", Culture)!;
-
-    /// <summary>Ensanchar {0}</summary>
-    public static string Deck_Wider => ResourceManager.GetString("Deck_Wider", Culture)!;
 }

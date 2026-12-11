@@ -15,8 +15,8 @@ const T = {
     free: 'Libres', noFree: 'Sin ventanas libres.', pages: 'Páginas', nothingInFocus: 'Nada en el foco',
     monitors: n => `${n} ${n === 1 ? 'monitor' : 'monitores'}`, apps: n => `${n} apps`,
     locked: 'El PC está bloqueado', lockedHelp: 'Desbloquéalo en el PC y el deck vuelve solo.',
-    connecting: 'Conectando…', reconnecting: 'Sin conexión con el PC. Reintentando…', sites: 'Sitios', loose: 'Páginas sueltas',
-    retryNow: 'Reintentar ahora', narrower: 'Angostar', wider: 'Ensanchar', since: m => m < 1 ? 'Hace un momento' : m < 60 ? `Hace ${m} min` : `Hace ${Math.floor(m / 60)} h`,
+    connecting: 'Conectando…', reconnecting: 'Reconectando… los toques no llegan al PC', sites: 'Sitios', loose: 'Páginas sueltas',
+    retryNow: 'Reintentar ahora', since: m => m < 1 ? 'Hace un momento' : m < 60 ? `Hace ${m} min` : `Hace ${Math.floor(m / 60)} h`,
     away: {
       sleep: ['🌙', 'El PC está en suspensión', 'Cuando lo despiertes, el deck vuelve solo.'],
       shutdown: ['⏻', 'El PC se está apagando', 'Cuando lo enciendas e inicies sesión, el deck vuelve solo.'],
@@ -41,8 +41,8 @@ const T = {
     free: 'Free', noFree: 'No free windows.', pages: 'Pages', nothingInFocus: 'Nothing in focus',
     monitors: n => `${n} ${n === 1 ? 'monitor' : 'monitors'}`, apps: n => `${n} apps`,
     locked: 'The PC is locked', lockedHelp: 'Unlock it on the PC and the deck comes back by itself.',
-    connecting: 'Connecting…', reconnecting: 'No connection to the PC. Retrying…', sites: 'Sites', loose: 'Single pages',
-    retryNow: 'Retry now', narrower: 'Narrower', wider: 'Wider', since: m => m < 1 ? 'Just now' : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ago`,
+    connecting: 'Connecting…', reconnecting: 'Reconnecting… taps don’t reach the PC', sites: 'Sites', loose: 'Single pages',
+    retryNow: 'Retry now', since: m => m < 1 ? 'Just now' : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ago`,
     away: {
       sleep: ['🌙', 'The PC is asleep', 'When you wake it up, the deck comes back by itself.'],
       shutdown: ['⏻', 'The PC is shutting down', 'When you turn it on and sign in, the deck comes back by itself.'],
@@ -86,7 +86,10 @@ function lock(on) {
 }
 
 function status(text, bad) { $('status').textContent = text || ''; $('status').className = 'status' + (bad ? ' bad' : ''); }
-function send(cmd, data) { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ cmd, seq: ++seq, ...data })); }
+function send(cmd, data) {
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify({ cmd, seq: ++seq, ...data }));
+  else if (downSince) notice(true); // un toque sin conexión se pierde: que se vea por qué
+}
 
 // --- Conexión ---------------------------------------------------------------------------------------------
 // El PC manda algo al menos cada 3 s (un latido). Si pasan 8 s sin nada, la conexión se da por muerta: así se nota
@@ -94,11 +97,20 @@ function send(cmd, data) { if (ws && ws.readyState === 1) ws.send(JSON.stringify
 // antes por qué se va («bye»). La página no se recarga nunca: con el PC apagado, recargar deja la página de error
 // del navegador y ya nada reintenta. Sólo se vuelve a abrir la conexión, hasta que el PC conteste.
 const STALE = 8000;
-let alive = false, lastMsg = 0, downSince = 0, why = null, attempt = 0, retryTimer = 0, showTimer = 0, openTimer = 0;
+// Un corte breve (la wifi de la tablet que se duerme) no tapa el deck: pasado NOTICE, un aviso y el deck atenuado;
+// pasado COVER, la pantalla negra. Los dos cuentan desde que la conexión se dio por muerta.
+const NOTICE = 1200, COVER = 10000;
+let alive = false, lastMsg = 0, downSince = 0, why = null, attempt = 0, retryTimer = 0, showTimer = 0, noticeTimer = 0, openTimer = 0;
+
+function notice(on) {
+  clearTimeout(noticeTimer); noticeTimer = 0;
+  document.body.classList.toggle('reconnecting', on && !document.body.classList.contains('offline'));
+}
 
 function offline(on) {
   if (document.body.classList.contains('offline') === on) { renderOffline(); return; }
   document.body.classList.toggle('offline', on);
+  if (on) notice(false);
   if (on) { pagesOpen = false; site = null; clearModes(); }
   renderOffline();
 }
@@ -113,17 +125,18 @@ function renderOffline() {
 // Llegó el estado (o «bloqueado»): el PC está ahí.
 function back() {
   clearTimeout(showTimer); showTimer = 0; downSince = 0; why = null; attempt = 0;
+  notice(false);
   offline(false);
 }
 
 function connect() {
   clearTimeout(retryTimer); retryTimer = 0;
   if (ws) return; // ya hay una abriéndose o abierta
-  status(L.connecting);
+  if (!state) status(L.connecting); // al reconectar, la guía del modo («elige un panel») se queda
   const s = ws = new WebSocket(`ws://${location.host}/ws${location.search}`);
   // Con el PC suspendido, abrir puede tardar mucho en fallar: a los 6 s se da por fallido.
   openTimer = setTimeout(() => { if (s.readyState === 0) drop(s); }, 6000);
-  s.onopen = () => { clearTimeout(openTimer); alive = true; lastMsg = Date.now(); status(''); };
+  s.onopen = () => { clearTimeout(openTimer); alive = true; lastMsg = Date.now(); if (!state) status(''); };
   s.onclose = () => drop(s);
   s.onmessage = e => {
     lastMsg = Date.now();
@@ -144,12 +157,12 @@ function drop(s) {
   try { s.close(); } catch { /* ya cerrada */ }
   ws = null; alive = false;
   if (!downSince) downSince = Date.now();
-  // Si el PC dijo por qué se va, se tapa ya; un corte sin aviso, si dura más de 2,5 s (uno breve no parpadea).
+  // Si el PC dijo por qué se va, se tapa ya; un corte sin aviso, sólo si dura más de COVER.
   if (why) offline(true);
   else if (!showTimer && !document.body.classList.contains('offline')) {
-    showTimer = setTimeout(() => { showTimer = 0; if (!ws || !alive) { why = why || 'lost'; offline(true); } }, 2500);
+    showTimer = setTimeout(() => { showTimer = 0; if (!ws || !alive) { why = why || 'lost'; offline(true); } }, COVER);
+    noticeTimer = setTimeout(() => notice(true), NOTICE);
   }
-  status(L.reconnecting, true);
   // Rápido el primer minuto; después cada 30 s, sin rendirse.
   const delay = Date.now() - downSince < 60000 ? Math.min(500 * 2 ** attempt, 8000) : 30000;
   attempt++;
@@ -222,25 +235,12 @@ function renderLeft() {
   for (const b of state.layout || []) {
     const btn = document.createElement('button');
     btn.textContent = b.label; btn.title = L.resetTip; btn.className = b.on ? 'on' : '';
-    // Su parte del ancho, debajo del nombre: los −/+ de abajo la cambian.
+    // Su parte del ancho, debajo del nombre.
     const share = b.on && (state.widths || []).find(w => w.side === b.key);
     if (share) { const pct = document.createElement('small'); pct.textContent = `${share.pct} %`; btn.append(document.createElement('br'), pct); }
     btn.onclick = () => send('view', { key: b.key });
     holdToReset(btn);
     lay.appendChild(btn);
-  }
-
-  // −/+ del ancho de cada columna prendida, con su parte del monitor.
-  const widths = $('widths'); widths.innerHTML = '';
-  widths.hidden = !(state.widths || []).length;
-  for (const w of state.widths || []) {
-    const box = document.createElement('div'); box.className = 'width';
-    const minus = document.createElement('button'); minus.textContent = '−'; minus.title = L.narrower;
-    minus.onclick = () => send('nudge', { side: w.side, step: -1 });
-    const plus = document.createElement('button'); plus.textContent = '+'; plus.title = L.wider;
-    plus.onclick = () => send('nudge', { side: w.side, step: 1 });
-    minus.title += ' ' + w.icon; plus.title += ' ' + w.icon; // en el mismo orden que los botones de arriba
-    box.append(minus, plus); widths.appendChild(box);
   }
 
   $('awake').classList.toggle('on', !!state.keepAwake);

@@ -41,7 +41,7 @@ Toca otra vez el botón del modo para cancelar.
 
 ## Disposición del principal
 
-Prende o apaga las columnas de **Contexto** y **Trabajo** del monitor principal (azul: prendida). En un ultrawide, aparece un **⇠** o **⇢** extra cuando un lado está apagado. Ver [la disposición del principal]({{ '/es/conceptos/#la-disposición-del-principal' | relative_url }}). Deja apretado un botón para **Restablecer ancho**. Debajo, **−** y **+** angostan o ensanchan cada columna (un 5 % por toque, a costa del foco), con su parte del monitor.
+Prende o apaga las columnas de **Contexto** y **Trabajo** del monitor principal (azul: prendida). En un ultrawide, aparece un **⇠** o **⇢** extra cuando un lado está apagado. Ver [la disposición del principal]({{ '/es/conceptos/#la-disposición-del-principal' | relative_url }}). Deja apretado un botón para **Restablecer ancho**. Para cambiar un ancho, arrastra el [tirador]({{ '/es/conceptos/#la-disposición-del-principal' | relative_url }}) en el monitor.
 
 ![Trabajo apagado en un ultrawide: el botón extra lo trae a la izquierda]({{ '/assets/img/es/deck-layout.png' | relative_url }})
 

@@ -571,6 +571,7 @@ public sealed class ShellController : IDisposable
             };
         }
 
+        Core.DiagLog.Write("gesto", $"{gesture} (sin teclado ni ratón hace {WindowEnumerator.IdleTime().TotalSeconds:0.#} s): {message}");
         FocusGestureHandled?.Invoke(message, result);
     }
 

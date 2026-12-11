@@ -41,7 +41,7 @@ Tap the mode button again to cancel.
 
 ## Main screen layout
 
-Turn the **Context** and **Work** columns of the main screen on or off (blue: on). On an ultrawide, an extra **⇠** or **⇢** appears when one side is off. See [the main screen layout]({{ '/concepts/#the-main-screen-layout' | relative_url }}). Long-press a button for **Reset width**. Below, **−** and **+** make each column narrower or wider (5 % at a time, taken from the focus), with its share of the monitor.
+Turn the **Context** and **Work** columns of the main screen on or off (blue: on). On an ultrawide, an extra **⇠** or **⇢** appears when one side is off. See [the main screen layout]({{ '/concepts/#the-main-screen-layout' | relative_url }}). Long-press a button for **Reset width**. To change a width, drag the [handle]({{ '/concepts/#the-main-screen-layout' | relative_url }}) on the monitor.
 
 ![Work off on an ultrawide: the extra button brings it to the left]({{ '/assets/img/en/deck-layout.png' | relative_url }})
 

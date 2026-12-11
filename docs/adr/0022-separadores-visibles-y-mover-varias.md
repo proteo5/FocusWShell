@@ -35,7 +35,9 @@ Dos pedidos de quienes usan FocusWShell:
 
 - `Panel.Width` (relativo, 1 por defecto) es la parte del ancho del monitor de la columna del panel; la guardan todos los paneles de esa columna, y las escenas (`ScenePanel.Width`). `SetColumnWidths(display, izquierda, derecha)` la cambia.
 
-### −/+ en los decks
+### −/+ en los decks (retirado el 2026-12-11)
+
+> **Enmienda (2026-12-11):** se quitaron de los dos decks, con el comando `nudge` y `ViewWeights.Nudge`. En el uso diario los tiradores del monitor bastan, y la fila ocupaba espacio en el deck. El deck web conserva la parte del ancho bajo el nombre de cada columna. Lo que sigue es lo que se publicó en 0.8.0-alpha.
 
 - Debajo de los interruptores de la disposición, **−** y **+** por columna prendida, con su parte del ancho visible: 5 % por toque, a costa del foco (`ViewWeights.Nudge`). Ninguna columna baja del 8 % ni el foco del 25 %. En la web, el comando `nudge` (`side`, `step`).
 - Los auxiliares no tienen −/+ en el deck: para ellos, el tirador.

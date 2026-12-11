@@ -535,6 +535,4 @@
   <data name="Sep_TipHeight" xml:space="preserve"><value>Arrastra para cambiar el alto. Doble clic: restablecer.</value></data>
   <data name="Sep_Share" xml:space="preserve"><value>{0} {1} %  ·  {2} {3} %</value></data>
   <data name="Sep_Name" xml:space="preserve"><value>Separador entre {0} y {1}</value></data>
-  <data name="Deck_Narrower" xml:space="preserve"><value>Angostar {0}</value></data>
-  <data name="Deck_Wider" xml:space="preserve"><value>Ensanchar {0}</value></data>
 </root>
