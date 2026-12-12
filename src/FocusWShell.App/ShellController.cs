@@ -309,6 +309,7 @@ public sealed class ShellController : IDisposable
                 : Core.Text.F(p.Side == PanelSide.Left ? Strings.Where_AuxLeft : Strings.Where_AuxRight, aux.FirstOrDefault(d => d.Key == p.Display)?.FriendlyName ?? Strings.Monitor_Missing);
 
             var inTray = TrayKeysLocked();
+            var noRoom = NoRoomLocked();
             var panels = _workspace.Panels.Select(p =>
             {
                 var apps = _workspace.Windows
@@ -334,6 +335,7 @@ public sealed class ShellController : IDisposable
                     Side = p.Side,
                     Slot = p.Slot,
                     Off = off,
+                    NoRoom = noRoom.GetValueOrDefault(p.Id) ?? new Dictionary<nint, string>(),
                 };
             }).ToList();
 
@@ -2008,6 +2010,7 @@ public sealed class ShellController : IDisposable
         // Lo que el gestor mueva aquí no es del usuario: el observador calla hasta que haya
         // expectativas nuevas (ADR 0007).
         using var own = _watcher?.OwnChange();
+        _roomScene = null;
         var result = RunEffectsLocked(commands, forceLayout);
         SyncExpectations(result.Applied);
         SavePanelsIfChanged();
@@ -2296,13 +2299,67 @@ public sealed class ShellController : IDisposable
         }
     }
 
+    /// <summary>La última escena, para saber qué cabe en cada panel sin volver a medir; <c>null</c> si cambió algo desde entonces.</summary>
+    private SceneApplier? _roomScene;
+
+    /// <summary>Qué ventanas no caben en cada panel (el suyo u otro) ni siendo la única, y por qué, para los decks.</summary>
+    private Dictionary<string, IReadOnlyDictionary<nint, string>> NoRoomLocked()
+    {
+        var result = new Dictionary<string, IReadOnlyDictionary<nint, string>>();
+        var displays = DisplayEnumerator.Enumerate();
+        if (DisplayTopology.Principal(displays) is not { } principal
+            || _workspace.Composition.Aux.Any(a => displays.All(d => d.Key != a.Display)))
+        {
+            return result; // los monitores están cambiando: se sabrá en el próximo repaso
+        }
+
+        var scene = _roomScene ??= SceneLocked(displays, principal);
+        var windows = _snapshots.Values.Where(w => !w.IsOwnProcess && !_elsewhere.ContainsKey(w.Handle)).ToList();
+        foreach (var panel in _workspace.Panels)
+        {
+            var display = panel.Display is null ? null : displays.FirstOrDefault(d => d.Key == panel.Display);
+            if (panel.Display is not null && (display is null || _workspace.IsDisplayMissing(panel.Display)))
+            {
+                continue; // sin su monitor, sus ventanas van a otro panel
+            }
+
+            bool docked = display is not null && DeckDock is { } dock && string.Equals(dock.Display, display.Key, StringComparison.OrdinalIgnoreCase);
+            var target = new PanelAssignment(panel.Id, panel.Name, panel.Side, panel.Template, []) { Slot = panel.Slot, Height = panel.Height, Width = panel.Width };
+            var unfit = new Dictionary<nint, string>();
+            foreach (var w in windows)
+            {
+                PixelSize? own = !_workspace.IsManaged(w.Handle) && FixedSize.IsFixed(w.IsResizable, SizeModeOf(w)) && w is { IsMinimized: false, IsMaximized: false }
+                    ? FixedSize.Natural(w.VisibleBounds, w.Bounds, null)
+                    : null;
+                if (scene.WhyNotIn(w, target, display is null ? null : WithoutDeck(display), docked, own) is { } why)
+                {
+                    unfit[w.Handle] = why;
+                }
+            }
+
+            result[panel.Id] = unfit;
+        }
+
+        return result;
+    }
+
     private SceneApplyReport ApplyLayoutLocked()
     {
         var displays = DisplayEnumerator.Enumerate();
         var principal = DisplayTopology.Principal(displays) ?? throw new InvalidOperationException("No se encontró ningún monitor.");
 
         ReconcileDisplaysLocked(displays);
+        var scene = SceneLocked(displays, principal);
+        _lastPrincipalDpi = principal.Dpi;
+        _lastAuxDpi = _workspace.Composition.Aux.ToDictionary(a => a.Display, a => displays.First(d => d.Key == a.Display).Dpi);
+        var report = scene.Apply(Journal);
+        _roomScene = scene;
+        return report;
+    }
 
+    /// <summary>La escena de ahora, lista para aplicar o para preguntarle qué cabe.</summary>
+    private SceneApplier SceneLocked(IReadOnlyList<DisplayInfo> displays, DisplayInfo principal)
+    {
         var c = _workspace.Composition;
         // Las de otro escritorio no se colocan: Windows las tiene ocultas y conservan su sitio (ADR 0016).
         bool Here(nint h) => _snapshots.ContainsKey(h) && !_elsewhere.ContainsKey(h);
@@ -2356,10 +2413,7 @@ public sealed class ShellController : IDisposable
             WorkTemplate = c.WorkTemplate,
             PanelTopInset = StripHeight,
         };
-        _lastPrincipalDpi = principal.Dpi;
-        _lastAuxDpi = assignment.Aux.ToDictionary(a => a.Display.Key, a => a.Display.Dpi);
-        var applier = new SceneApplier(principal, assignment, options, MinSizes);
-        return applier.Apply(Journal);
+        return new SceneApplier(principal, assignment, options, MinSizes);
     }
 
     /// <summary>Monitores auxiliares conectados (todos menos el principal), en orden de Windows.</summary>

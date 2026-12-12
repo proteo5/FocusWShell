@@ -118,6 +118,46 @@ public class SceneLayoutEngineTests
         Assert.Contains(r.Notes, n => n.Contains("fuera de pantalla", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData(800, 800, 920)] // Spotify
+    [InlineData(962, 962, 758)] // GitHub Desktop
+    public void WhenTheCenterCannotGiveMoreTheOtherPanelDoes(int needed, int left, int right)
+    {
+        var r = SceneLayoutEngine.Compute(Scene([Win(1, "App", needed, 600)], Win(2, "Claude", 602), [Win(3, "Chrome", 654)], gap: 0));
+
+        Assert.Equal(left, r.LeftColumn.Width);
+        Assert.Equal(1720, r.CenterColumn.Width);
+        Assert.Equal(right, r.RightColumn.Width);
+        Assert.Equal(0, Target(r, 1).Rect.Left); // entera en pantalla
+        Assert.Contains(r.Notes, n => n.Contains("de Trabajo", StringComparison.Ordinal));
+        AssertCenterProtected(r);
+    }
+
+    [Fact]
+    public void APanelNeverGivesMoreThanHalfOfItsWidth()
+    {
+        // Del explorador no se sabe el mínimo: aun así, Trabajo no baja de la mitad de sus 929 px.
+        var r = SceneLayoutEngine.Compute(Scene([Win(1, "Enorme", 1600)], Win(2, "Editor"), [Win(3, "Explorer")], gap: 0));
+
+        Assert.Equal(464, r.RightColumn.Width);
+        Assert.Equal(1720, r.CenterColumn.Width);
+        Assert.True(Target(r, 1).Rect.Left < 0);
+        AssertCenterProtected(r);
+    }
+
+    [Fact]
+    public void TheRealMinimumsLeaveEdgeAndSpotifyTogetherAndPageOnlyGitHubDesktop()
+    {
+        // Medido el 2026-12-11: 155 + 600 caben en 1364 px; con los 661 de GitHub Desktop, ya no.
+        var windows = new[] { Win(1, "Edge", 543, 155), Win(2, "Spotify", 800, 600), Win(3, "GitHub Desktop", 962, 661) };
+        var input = Scene(windows, Win(4, "Claude", 602), [Win(5, "Chrome", 654)], gap: 0) with { PanelTopInset = 28, MinCellWidth = 480, MinRowHeight = 160 };
+        var r = SceneLayoutEngine.Compute(input);
+
+        Assert.Equal(TargetKind.Visible, Target(r, 1).Kind);
+        Assert.Equal(TargetKind.Visible, Target(r, 2).Kind);
+        Assert.Equal(TargetKind.Minimized, Target(r, 3).Kind);
+    }
+
     [Fact]
     public void TilesThatDoNotFitInHeightPageByRows()
     {

@@ -219,10 +219,22 @@ Al volver la huella original, se aplica de nuevo su layout guardado.
 
 ## Tamaños mínimos
 
-Muchas apps imponen un tamaño mínimo y lo aplican aunque el gestor pida otro. En S2 y S5, Slack exigió 670 px de ancho, GitHub Desktop 962×661 y Docker Desktop 942 px de ancho. Windows no ofrece una forma de consultar ese mínimo desde otro proceso, así que el gestor lo **aprende**.
+Muchas apps imponen un tamaño mínimo y lo aplican aunque el gestor pida otro. En S2 y S5, Slack exigió 670 px de ancho, GitHub Desktop 962×661 y Docker Desktop 942 px de ancho. Hasta el 2026-12-11 creíamos que Windows no dejaba consultar ese mínimo desde otro proceso. Sí deja: `WM_GETMINMAXINFO` es un mensaje del sistema y Windows copia su estructura entre procesos. Las diez ventanas medidas ese día contestaron, con valores que coinciden con los aprendidos (menos los bordes invisibles).
 
-### Aprendizaje (`MinSizeCatalog`)
+### Mínimo declarado (`WindowMover.DeclaredMinimum`, `MinSizeCatalog.Resolve`)
 
+- Antes de calcular el layout se le pregunta a cada ventana, con 50 ms de espera como mucho. Se le restan los bordes invisibles y ese es su mínimo. Corrige lo que el catálogo tuviera de esa app.
+- Minimizada o maximizada no se pueden medir los bordes: se usa el mínimo visible ya conocido, si cuadra con lo declarado.
+- Si una ventana no contesta (está ocupada), vale lo último que contestó en la sesión y, si nunca contestó, lo aprendido.
+- Es por ventana: dos ventanas de una misma app pueden tener mínimos distintos.
+
+### Aprendizaje (`MinSizeCatalog`), el respaldo
+
+Para las apps que no declaran un mínimo o imponen más de lo que declaran.
+
+- Una ventana que sigue con el tamaño que tenía antes de moverla no enseña nada: no hizo caso. Las reglas anteriores lo tomaban por su mínimo y, como nunca se bajaba, un tropiezo escondía una app para siempre. Por eso lo aprendido antes (`Version` 1) se descarta.
+- Ver la app más pequeña que su supuesto mínimo lo desmiente y lo baja.
+- Si la app sí declara su mínimo, lo que haya impuesto por encima vale sólo para la sesión.
 - Tras cada colocación se compara lo pedido con lo obtenido. Si una dimensión quedó más de 1 px por encima, la medida obtenida se guarda como mínimo de esa app. Si ya había un mínimo, se queda el mayor de los dos.
 - La clave es el AUMID de la app si lo tiene y, si no, el nombre del ejecutable.
 - Se guarda en píxeles lógicos (96 DPI), redondeando hacia arriba, para poder usarlo en monitores con otra escala.
@@ -235,6 +247,7 @@ En este orden:
 1. **Template efectivo.** Un panel en tiles cuyas ventanas no caben en altura (suma de mínimos + separaciones) se muestra como pila. Es temporal y se explica; no cambia el template guardado. En modo pila sólo cuenta el mínimo de la ventana visible.
 2. **Centro con mínimo.** Si la ventana del Centro no cabe, el Centro crece primero a costa de Contexto y luego de Trabajo. Ningún panel baja del mínimo de su ventana más ancha.
 3. **Paneles con mínimo.** Un panel que no cabe crece a costa del Centro, pero el Centro no baja de su **piso**: el mayor entre el mínimo de su ventana y la mitad del ancho de trabajo (`MinCenterFraction`, 0,5 por defecto, o el ancho pedido si es menor).
+   Si el Centro ya está en su piso, **la otra columna de paneles le cede lo que le sobra** (2026-12-11): lo que sus ventanas no necesitan, sin bajar de la mitad de su ancho.
 4. **Desborde hacia fuera.** Si aun así una ventana de panel no cabe, se ancla al borde exterior del monitor y el exceso queda fuera de pantalla. **Nunca encima del Centro.**
 5. **Filas.** Dentro de un panel en tiles, cada fila recibe al menos su mínimo y el resto de la altura se reparte por igual.
 6. Si la ventana del Centro sigue sin caber después del paso 2, se centra sobre su columna. Es el único caso en que una ventana invade un panel, y nunca al revés.

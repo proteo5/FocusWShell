@@ -108,7 +108,7 @@ public class ViewTests
     [Fact]
     public void ThePanelInTheMiddleCannotOverflowSoTheWindowLeavesTheLayout()
     {
-        var r = Compute(FocusPosition.Left, [Win(1, "Slack")], [Win(2, "Docker", minW: 1400)]);
+        var r = Compute(FocusPosition.Left, [Win(1, "Slack")], [Win(2, "Docker", minW: 1600)]);
 
         Assert.Equal(TargetKind.Minimized, Target(r, 2).Kind);
         Assert.Contains(r.Notes, n => n.Contains("Docker", StringComparison.Ordinal) && n.Contains("entre el foco", StringComparison.Ordinal));
@@ -118,10 +118,20 @@ public class ViewTests
     [Fact]
     public void ThePanelOnTheFarEdgeOverflowsOutwardsNeverOverTheOthers()
     {
+        var r = Compute(FocusPosition.Left, [Win(1, "Teams", minW: 700)], [Win(2, "Edge", minW: 1032)]);
+
+        // Contexto crece 172 px a costa del foco (hasta su piso); Trabajo no puede ceder nada, y el resto sale por el borde derecho.
+        Assert.Equal(new PixelRect(2752, 0, 3452, 1392), Target(r, 1).Rect);
+        Assert.Equal(new PixelRect(0, 0, 1720, 1392), Target(r, 9).Rect);
+        AssertNothingOverlaps(r);
+    }
+
+    [Fact]
+    public void ThePanelOnTheFarEdgeTakesFromTheMiddleOneBeforeOverflowing()
+    {
         var r = Compute(FocusPosition.Left, [Win(1, "Teams", minW: 700)], [Win(2, "Edge")]);
 
-        // Contexto crece 172 px a costa del foco (hasta su piso) y el resto sale por el borde derecho.
-        Assert.Equal(new PixelRect(2752, 0, 3452, 1392), Target(r, 1).Rect);
+        Assert.Equal(new PixelRect(2740, 0, 3440, 1392), Target(r, 1).Rect);
         Assert.Equal(new PixelRect(0, 0, 1720, 1392), Target(r, 9).Rect);
         AssertNothingOverlaps(r);
     }

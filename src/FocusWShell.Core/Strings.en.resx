@@ -45,6 +45,9 @@
   <data name="Note_NotBehindList" xml:space="preserve"><value>{0} doesn't fit behind {1}'s list; it is minimized and its thumbnail shows its last image.</value></data>
   <data name="Note_OverflowLeft" xml:space="preserve"><value>{0} needs {1} px of width and {2} has {3}; it sticks to the left edge and {4} px are off screen.</value></data>
   <data name="Note_OverflowRight" xml:space="preserve"><value>{0} needs {1} px of width and {2} has {3}; it sticks to the right edge and {4} px are off screen.</value></data>
+  <data name="NoRoom_Width" xml:space="preserve"><value>needs {0} px of width, has {1}</value></data>
+  <data name="NoRoom_Height" xml:space="preserve"><value>needs {0} px of height, has {1}</value></data>
+  <data name="Note_PanelBorrowed" xml:space="preserve"><value>{0} took {1} px from {2} (now {3} px) because {4} needs {5} px of width.</value></data>
   <data name="Note_PanelGrew" xml:space="preserve"><value>{0} grew {1} px (the focus stays at {2} px) because {3} needs {4} px of width.</value></data>
   <data name="Note_TilePages" xml:space="preserve"><value>{0}: its windows take {1} rows and {2} fit; rows {3}–{4} are showing (▲ ▼ in its strip).</value></data>
   <data name="Note_TooTallCell" xml:space="preserve"><value>{0} needs {1} px of height and its cell has {2}; {3} px hang below.</value></data>

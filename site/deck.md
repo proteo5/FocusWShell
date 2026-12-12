@@ -32,7 +32,7 @@ In its panel, the focus app has a blue border and **↑**.
 
 **Move…**, **Pin…**, **Minimize…** and **Close…** do not act right away: they wait for you to tap an app, like Shift waits for a key. The «…», the colored bar under them and their position tell them apart.
 
-- **Move…** (yellow): tap an app, then the panel where it goes. Every panel of every monitor is a target at once, and so is the focus: it brings the app to the focus. To move several, tap more apps of the same panel (each one gets a yellow border), or **All** in its header, then the panel where they go: they move together. The focus only takes one.
+- **Move…** (yellow): tap an app, then the panel where it goes. Every panel of every monitor is a target at once, and so is the focus: it brings the app to the focus. To move several, tap more apps of the same panel (each one gets a yellow border), or **All** in its header, then the panel where they go: they move together. The focus only takes one. A panel where the app does not fit even by itself is dimmed and says why (“needs 600 px of height, has 452”). An app that is already in a panel where it does not fit shows ⚠. Tap the ⚠ in the panel’s header to move it to one where it does.
 - **Pin…** (indigo): tap an app to pin it to its panel. A pinned app stays in its panel even when closed, dimmed, and tapping it opens it there.
 - **Minimize…** (teal): tap an app to minimize it in its panel. If it was already minimized, it comes back. The mode turns off after one tap, like **Close…**.
 - **Close…** (red): tap an app to close it, as with its ✕. If it has unsaved work, the app asks.

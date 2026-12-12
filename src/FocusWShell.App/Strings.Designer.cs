@@ -312,6 +312,9 @@ public static class Strings
     /// <summary>Minimizando…</summary>
     public static string Deck_Minimizing => ResourceManager.GetString("Deck_Minimizing", Culture)!;
 
+    /// <summary>Mover lo que no cabe en {0}. {1}</summary>
+    public static string Deck_MisfitName => ResourceManager.GetString("Deck_MisfitName", Culture)!;
+
     /// <summary>+{0} más</summary>
     public static string Deck_More => ResourceManager.GetString("Deck_More", Culture)!;
 
@@ -327,7 +330,7 @@ public static class Strings
     /// <summary>Lleva el cursor del ratón al centro de la app del foco (o, si no hay, al centro </summary>
     public static string Deck_MouseTip => ResourceManager.GetString("Deck_MouseTip", Culture)!;
 
-    /// <summary>Mover una app</summary>
+    /// <summary>Mover apps</summary>
     public static string Deck_Move => ResourceManager.GetString("Deck_Move", Culture)!;
 
     /// <summary>Mover aquí</summary>
@@ -342,12 +345,6 @@ public static class Strings
     /// <summary>Moviendo…</summary>
     public static string Deck_Moving => ResourceManager.GetString("Deck_Moving", Culture)!;
 
-    public static string Deck_PickAll => ResourceManager.GetString("Deck_PickAll", Culture)!;
-
-    public static string Deck_PickAllName => ResourceManager.GetString("Deck_PickAllName", Culture)!;
-
-    public static string Deck_PickNone => ResourceManager.GetString("Deck_PickNone", Culture)!;
-
     /// <summary>Pestaña siguiente de {0}</summary>
     public static string Deck_NextTab => ResourceManager.GetString("Deck_NextTab", Culture)!;
 
@@ -356,6 +353,12 @@ public static class Strings
 
     /// <summary>{0} no tiene paneles. Créalos en la ventana de FocusWShell, pestaña Paneles: esc</summary>
     public static string Deck_NoPanels => ResourceManager.GetString("Deck_NoPanels", Culture)!;
+
+    /// <summary>{0} no cabe aquí: {1}</summary>
+    public static string Deck_NoRoom => ResourceManager.GetString("Deck_NoRoom", Culture)!;
+
+    /// <summary>Deck: {0} no es destino. {1}</summary>
+    public static string Deck_NoRoomName => ResourceManager.GetString("Deck_NoRoomName", Culture)!;
 
     /// <summary>{0} · en otro escritorio. Tócala para ir allí.</summary>
     public static string Deck_OtherDesktopTip => ResourceManager.GetString("Deck_OtherDesktopTip", Culture)!;
@@ -413,6 +416,15 @@ public static class Strings
 
     /// <summary>apagado</summary>
     public static string Deck_PanelOff => ResourceManager.GetString("Deck_PanelOff", Culture)!;
+
+    /// <summary>Todas</summary>
+    public static string Deck_PickAll => ResourceManager.GetString("Deck_PickAll", Culture)!;
+
+    /// <summary>Elegir todas las apps de {0} para moverlas</summary>
+    public static string Deck_PickAllName => ResourceManager.GetString("Deck_PickAllName", Culture)!;
+
+    /// <summary>Ninguna</summary>
+    public static string Deck_PickNone => ResourceManager.GetString("Deck_PickNone", Culture)!;
 
     /// <summary>Anclar</summary>
     public static string Deck_Pin => ResourceManager.GetString("Deck_Pin", Culture)!;
@@ -1287,6 +1299,21 @@ public static class Strings
     /// <summary>Escenas guardadas</summary>
     public static string Scn_Saved => ResourceManager.GetString("Scn_Saved", Culture)!;
 
+    /// <summary>Foco</summary>
+    public static string Sep_Focus => ResourceManager.GetString("Sep_Focus", Culture)!;
+
+    /// <summary>Separador entre {0} y {1}</summary>
+    public static string Sep_Name => ResourceManager.GetString("Sep_Name", Culture)!;
+
+    /// <summary>{0} {1} %  ·  {2} {3} %</summary>
+    public static string Sep_Share => ResourceManager.GetString("Sep_Share", Culture)!;
+
+    /// <summary>Arrastra para cambiar el alto. Doble clic: restablecer.</summary>
+    public static string Sep_TipHeight => ResourceManager.GetString("Sep_TipHeight", Culture)!;
+
+    /// <summary>Arrastra para cambiar el ancho. Doble clic: restablecer.</summary>
+    public static string Sep_TipWidth => ResourceManager.GetString("Sep_TipWidth", Culture)!;
+
     /// <summary>Según la ventana (tamaño fijo)</summary>
     public static string Size_AutoFixed => ResourceManager.GetString("Size_AutoFixed", Culture)!;
 
@@ -1565,19 +1592,4 @@ public static class Strings
 
     /// <summary>Más acciones de {0}</summary>
     public static string Win_More => ResourceManager.GetString("Win_More", Culture)!;
-
-    /// <summary>Foco</summary>
-    public static string Sep_Focus => ResourceManager.GetString("Sep_Focus", Culture)!;
-
-    /// <summary>Arrastra para cambiar el ancho. Doble clic: restablecer.</summary>
-    public static string Sep_TipWidth => ResourceManager.GetString("Sep_TipWidth", Culture)!;
-
-    /// <summary>Arrastra para cambiar el alto. Doble clic: restablecer.</summary>
-    public static string Sep_TipHeight => ResourceManager.GetString("Sep_TipHeight", Culture)!;
-
-    /// <summary>{0} {1} %  ·  {2} {3} %</summary>
-    public static string Sep_Share => ResourceManager.GetString("Sep_Share", Culture)!;
-
-    /// <summary>Separador entre {0} y {1}</summary>
-    public static string Sep_Name => ResourceManager.GetString("Sep_Name", Culture)!;
 }

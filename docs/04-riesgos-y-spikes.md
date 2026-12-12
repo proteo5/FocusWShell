@@ -102,7 +102,7 @@ Kestrel dentro de FocusWShell, por HTTP en la red local, con una página mínima
 - **Hallazgos:**
   1. La compensación de bordes funciona, y los márgenes **varían según la app** (SSMS usa 5 px, no 7). Hay que medirlos por ventana, como ya preveía la arquitectura.
   2. **Los tamaños mínimos de las apps son el problema real**, no la precisión. Una app que no cabe en su región se desborda, y en el caso de Slack invade el Centro. Eso rompe la regla del centro protegido.
-  3. No hay una API para preguntar a otra app su tamaño mínimo (`WM_GETMINMAXINFO` no cruza procesos). La única forma fiable es **medirlo**: pedir un tamaño y ver qué acepta la app.
+  3. No hay una API para preguntar a otra app su tamaño mínimo (`WM_GETMINMAXINFO` no cruza procesos). **Corregido el 2026-12-11: sí cruza**, y es lo que se usa ahora; ver [02](02-modelo-de-dominio.md#tamaños-mínimos). La única forma fiable es **medirlo**: pedir un tamaño y ver qué acepta la app.
 - **Decisión:** S2 aprobado en precisión y restauración. Antes de M1, el motor de layout tiene que tratar los mínimos:
   - recordar el tamaño mínimo observado por app (ejecutable o AUMID);
   - un panel donde sus ventanas no caben en tiles pasa a mostrarlas como pila;

@@ -256,6 +256,12 @@ public sealed record SceneLayoutResult(
     IReadOnlyList<WindowTarget> Targets,
     IReadOnlyList<string> Notes)
 {
+    /// <summary>Lo más ancha que puede ponerse la columna izquierda con lo que ahora necesitan el foco y la otra.</summary>
+    public int LeftRoom { get; init; }
+
+    /// <summary>Lo mismo para la columna derecha.</summary>
+    public int RightRoom { get; init; }
+
     /// <summary>
     /// Rectángulo de cada panel con ventanas, por nombre, incluida su franja de pestañas arriba. Con dos
     /// paneles en una columna, cada uno tiene su banda.

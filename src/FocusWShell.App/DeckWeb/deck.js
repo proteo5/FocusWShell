@@ -11,7 +11,7 @@ const T = {
     mouse: 'Ratón al foco', rearrange: 'Reordenar todas', resetTip: 'Mantén apretado para restablecer el ancho',
     tiles: 'Cuadrícula', stack: 'Pestañas', list: 'Lista', fill: 'Llenar', prevTab: 'Pestaña anterior', nextTab: 'Pestaña siguiente',
     pickPin: 'Toca una app para anclarla o desanclarla en su panel. Toca Anclar otra vez para terminar.',
-    pickApp: 'Toca las apps que quieres mover (una o varias del mismo panel).', pickPanel: n => n === 1 ? 'Toca otra del mismo panel, o el panel donde va (o Libres).' : `${n} apps elegidas: toca el panel donde van, o Libres.`, all: 'Todas', none: 'Ninguna',
+    pickApp: 'Toca las apps que quieres mover (una o varias del mismo panel).', pickPanel: n => n === 1 ? 'Toca otra del mismo panel, o el panel donde va (o Libres).' : `${n} apps elegidas: toca el panel donde van, o Libres.`, noRoom: (n, why) => `${n} no cabe aquí: ${why}`, fixMisfit: why => `Mover lo que no cabe. ${why}`, all: 'Todas', none: 'Ninguna',
     free: 'Libres', noFree: 'Sin ventanas libres.', pages: 'Páginas', nothingInFocus: 'Nada en el foco',
     monitors: n => `${n} ${n === 1 ? 'monitor' : 'monitores'}`, apps: n => `${n} apps`,
     locked: 'El PC está bloqueado', lockedHelp: 'Desbloquéalo en el PC y el deck vuelve solo.',
@@ -37,7 +37,7 @@ const T = {
     mouse: 'Mouse to focus', rearrange: 'Rearrange all', resetTip: 'Press and hold to reset the width',
     tiles: 'Tiles', stack: 'Tabs', list: 'List', fill: 'Fill', prevTab: 'Previous tab', nextTab: 'Next tab',
     pickPin: 'Tap an app to pin or unpin it in its panel. Tap Pin again to finish.',
-    pickApp: 'Tap the apps you want to move (one, or several from the same panel).', pickPanel: n => n === 1 ? 'Tap another one from the same panel, or the panel where it goes (or Free).' : `${n} apps chosen: tap the panel where they go, or Free.`, all: 'All', none: 'None',
+    pickApp: 'Tap the apps you want to move (one, or several from the same panel).', pickPanel: n => n === 1 ? 'Tap another one from the same panel, or the panel where it goes (or Free).' : `${n} apps chosen: tap the panel where they go, or Free.`, noRoom: (n, why) => `${n} doesn’t fit here: ${why}`, fixMisfit: why => `Move what doesn’t fit. ${why}`, all: 'All', none: 'None',
     free: 'Free', noFree: 'No free windows.', pages: 'Pages', nothingInFocus: 'Nothing in focus',
     monitors: n => `${n} ${n === 1 ? 'monitor' : 'monitors'}`, apps: n => `${n} apps`,
     locked: 'The PC is locked', lockedHelp: 'Unlock it on the PC and the deck comes back by itself.',
@@ -70,7 +70,12 @@ let moving = null;            // null | 'app' | 'panel'
 let picked = [];             // las apps elegidas para mover: una o varias, todas del mismo panel (o de Libres)
 const pickedFrom = () => picked.length ? picked[0].panel || null : undefined;
 const isPicked = a => picked.some(x => x.id === a.id);
-function moveTo(panel) { send('move', { ids: picked.map(a => a.id), panel }); endMove(); }
+// Por qué no caben las elegidas en un panel (la primera que no cabe), o null si es un destino.
+function whyNot(panel) {
+  const a = picked.find(x => x.noRoom && x.noRoom[panel]);
+  return a ? L.noRoom(a.name, a.noRoom[panel]) : null;
+}
+function moveTo(panel) { if (whyNot(panel)) return; send('move', { ids: picked.map(a => a.id), panel }); endMove(); }
 let pinning = false;          // modo Anclar: tocar alterna el ancla; sigue prendido hasta tocarlo otra vez
 let minimizing = false, closing = false;   // Minimizar y Cerrar: se apagan tras un toque, como en el deck del PC
 let fulling = false, fullApp = null;       // Pantalla…: la app y, si hay varios monitores, el monitor
@@ -203,7 +208,8 @@ function renderLeft() {
   const move = $('move');
   move.classList.toggle('on', !!moving);
   move.querySelector('span').textContent = moving ? L.moving : L.move;
-  if (moving) status(moving === 'app' ? L.pickApp : L.pickPanel(picked.length));
+  const bad = moving && picked.find(a => a.misfit);
+  if (moving) status((bad ? L.noRoom(bad.name, bad.misfit) + '. ' : '') + (moving === 'app' ? L.pickApp : L.pickPanel(picked.length)));
   $('pin').classList.toggle('on', pinning);
   $('pin').querySelector('span').textContent = pinning ? L.pinning : L.pin;
   if (pinning) status(L.pickPin);
@@ -303,7 +309,8 @@ function appButton(a) {
     + (minimizing ? (canMinimize(a) ? ' minimizable' + (a.state === 'Parked' ? ' parked' : '') : ' away') : '')
     + (closing ? (canMove(a) ? ' closable' : ' away') : '')
     + (fulling ? (canMove(a) ? ' fullable' + (fullApp && fullApp.id === a.id ? ' chosen' : '') : ' away') : '');
-  b.innerHTML = `${a.pinned ? '<span class="pin">📌</span>' : ''}${img(a.key, a.name)}<span>${esc(a.name + mark)}</span>`;
+  if (a.misfit) { b.title = L.noRoom(a.name, a.misfit); b.setAttribute('aria-label', b.title); }
+  b.innerHTML = `${a.misfit ? '<span class="misfit">⚠</span>' : ''}${a.pinned ? '<span class="pin">📌</span>' : ''}${img(a.key, a.name)}<span>${esc(a.name + mark)}</span>`;
   b.onclick = e => {
     e.stopPropagation();
     if (pinning) { if (a.canPin) send('pin', { id: a.id }); return; }
@@ -365,6 +372,12 @@ function panelTools(p) {
     b.onclick = e => { e.stopPropagation(); if (!anyMode()) click(); };
     tools.appendChild(b);
   };
+  // Apps que no caben aquí: un toque las elige para mover, y los paneles donde sí caben se encienden.
+  const misfits = p.apps.filter(a => a.misfit);
+  if (misfits.length && !anyMode()) {
+    add('⚠', L.fixMisfit(misfits.map(a => L.noRoom(a.name, a.misfit)).join('. ')), false, () => { picked = misfits; moving = 'panel'; render(); });
+    tools.lastChild.className = 'fix';
+  }
   if (p.tabs > 1) {
     add('◀', L.prevTab, false, () => send('tabPrev', { panel: p.id }));
     add('▶', L.nextTab, false, () => send('tabNext', { panel: p.id }));
@@ -391,8 +404,9 @@ function pickAll(p) {
 
 function panelCard(p) {
   const card = document.createElement('section');
-  const target = moving === 'panel' && pickedFrom() !== p.id;
-  card.className = 'panel' + (p.off ? ' off' : '') + (target ? ' target' : '');
+  const other = moving === 'panel' && pickedFrom() !== p.id;
+  const why = other ? whyNot(p.id) : null, target = other && !why;
+  card.className = 'panel' + (p.off ? ' off' : '') + (target ? ' target' : '') + (why ? ' noroom' : '');
   const side = { Left: { es: 'izquierda', en: 'left' }, Right: { es: 'derecha', en: 'right' } }[p.side];
   const h3 = document.createElement('h3');
   h3.innerHTML = `<span class="title"><b>${esc(p.name.toUpperCase())}</b> <span>${side ? side[L === T.es ? 'es' : 'en'] : ''}</span></span>`;
@@ -402,6 +416,7 @@ function panelCard(p) {
   stable(p).filter(shown).forEach(a => apps.appendChild(appButton(a)));
   card.appendChild(apps);
   if (target) card.onclick = () => moveTo(p.id);
+  if (why) card.insertAdjacentHTML('beforeend', `<div class="why"><span>${esc(why)}</span></div>`);
   return card;
 }
 

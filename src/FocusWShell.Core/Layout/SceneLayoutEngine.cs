@@ -11,7 +11,8 @@ namespace FocusWShell.Core.Layout;
 /// <item>Un panel en tiles es una rejilla adaptable (<see cref="TileGrid"/>): lo que no cabe en alto
 /// queda en filas ocultas que se recorren desde su tira.</item>
 /// <item>Un panel cuya ventana visible no cabe en ancho crece a costa del Centro, sin bajar al Centro
-/// de <see cref="SceneInput.MinCenterFraction"/> ni del mínimo de su ventana.</item>
+/// de <see cref="SceneInput.MinCenterFraction"/> ni del mínimo de su ventana. Si el Centro ya no puede dar
+/// más, la otra columna de paneles le cede lo que le sobra, sin bajar de la mitad de su ancho.</item>
 /// <item>Si aun así no cabe, la ventana se ancla al borde exterior del monitor: el exceso queda fuera
 /// de pantalla y nunca encima del Centro.</item>
 /// <item>Una columna puede tener dos paneles, uno encima del otro: se reparten el alto y ninguno invade
@@ -112,21 +113,26 @@ public static class SceneLayoutEngine
             notes.Add(Text.F(Strings.Note_CenterGrew, wc, input.Center!.Label, needC));
         }
 
+        // Lo que una columna de paneles puede ceder a la otra: lo que sus ventanas no necesitan, sin bajar
+        // de la mitad de su ancho (de muchas apps no se conoce el mínimo, o es diminuto).
+        int lendFloorL = IdealWidth('L') / 2, lendFloorR = IdealWidth('R') / 2;
+        int Spare(int width, int needed, int floor) => Math.Max(0, width - Math.Max(needed, floor));
+
         // 4. Un panel cuyo borde exterior da a otro monitor no puede desbordar: saca del layout las
         //    ventanas que no caben ni con el Centro en su piso compartido (reservando lo que necesita
         //    el otro panel).
         int leftFloor = input.Left.OuterEdgeShared ? sharedFloor : centerFloor;
         int rightFloor = input.Right.OuterEdgeShared ? sharedFloor : centerFloor;
+        int maxLeft = wl + Math.Max(0, wc - leftFloor - Math.Max(0, needR - wr)) + Spare(wr, needR, lendFloorR);
         if (input.Left.OuterEdgeShared)
         {
-            int maxLeft = wl + Math.Max(0, wc - leftFloor - Math.Max(0, needR - wr));
             left.ExcludeTooWide(maxLeft, excluded, notes, SharedEdgeNote);
             needL = left.RequiredWidth;
         }
 
+        int maxRight = wr + Math.Max(0, wc - rightFloor - Math.Max(0, needL - wl)) + Spare(wl, needL, lendFloorL);
         if (input.Right.OuterEdgeShared)
         {
-            int maxRight = wr + Math.Max(0, wc - rightFloor - Math.Max(0, needL - wl));
             right.ExcludeTooWide(maxRight, excluded, notes, SharedEdgeNote);
             needR = right.RequiredWidth;
         }
@@ -134,6 +140,10 @@ public static class SceneLayoutEngine
         // 5. Cada columna crece a costa del Centro, sin bajarlo de su piso.
         wl = Grow(left, wl, needL, ref wc, leftFloor, notes);
         wr = Grow(right, wr, needR, ref wc, rightFloor, notes);
+
+        //    Si no bastó, la otra columna le cede lo que le sobra.
+        Borrow(left, ref wl, needL, ref wr, Spare(wr, needR, lendFloorR), input.Right.DisplayTitle, notes);
+        Borrow(right, ref wr, needR, ref wl, Spare(wl, needL, lendFloorL), input.Left.DisplayTitle, notes);
 
         // 6. Con el foco en un extremo, el panel de la derecha (Trabajo) queda entre el foco y el otro
         //    panel: no puede desbordar hacia ningún lado, así que la ventana que no cabe sale del layout.
@@ -207,6 +217,8 @@ public static class SceneLayoutEngine
 
         return new SceneLayoutResult(leftCol, centerCol, rightCol, templates, targets, notes)
         {
+            LeftRoom = maxLeft,
+            RightRoom = maxRight,
             Bands = bands,
             StripHeight = inset,
             Pages = pages,
@@ -262,6 +274,21 @@ public static class SceneLayoutEngine
         var widest = resolved.Visible.MaxBy(w => w.MinSize?.Width ?? 0)!;
         notes.Add(Text.F(Strings.Note_PanelGrew, resolved.Panel.DisplayTitle, take, centerWidth, widest.Label, needed));
         return width + take;
+    }
+
+    /// <summary>La columna que no llega a lo que necesita toma de la otra hasta <paramref name="spare"/>.</summary>
+    private static void Borrow(PanelColumn column, ref int width, int needed, ref int lender, int spare, string lenderTitle, List<string> notes)
+    {
+        int take = Math.Min(needed - width, spare);
+        if (take <= 0 || column.Widest is not { } resolved)
+        {
+            return;
+        }
+
+        width += take;
+        lender -= take;
+        var widest = resolved.Visible.MaxBy(w => w.MinSize?.Width ?? 0)!;
+        notes.Add(Text.F(Strings.Note_PanelBorrowed, resolved.Panel.DisplayTitle, take, lenderTitle, lender, widest.Label, needed));
     }
 
     /// <summary>Si la ventana es más grande que su celda, el exceso va hacia el borde exterior (y hacia abajo).</summary>

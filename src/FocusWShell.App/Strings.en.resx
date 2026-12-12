@@ -74,8 +74,11 @@
   <data name="Deck_MouseShort" xml:space="preserve"><value>Mouse</value></data>
   <data name="Deck_MouseTip" xml:space="preserve"><value>Moves the mouse pointer to the center of the focus app (or, if there is none, to the center of the main screen)</value></data>
   <data name="Deck_Move" xml:space="preserve"><value>Move apps</value></data>
+  <data name="Deck_MisfitName" xml:space="preserve"><value>Move what doesn’t fit in {0}. {1}</value></data>
   <data name="Deck_MoveHere" xml:space="preserve"><value>Move here</value></data>
   <data name="Deck_MoveHereName" xml:space="preserve"><value>Deck: Move {0} to {1}</value></data>
+  <data name="Deck_NoRoom" xml:space="preserve"><value>{0} doesn’t fit here: {1}</value></data>
+  <data name="Deck_NoRoomName" xml:space="preserve"><value>Deck: {0} can’t be chosen. {1}</value></data>
   <data name="Deck_MoveShort" xml:space="preserve"><value>Move</value></data>
   <data name="Deck_Moving" xml:space="preserve"><value>Moving…</value></data>
   <data name="Deck_PickAll" xml:space="preserve"><value>All</value></data>

@@ -74,8 +74,11 @@
   <data name="Deck_MouseShort" xml:space="preserve"><value>Ratón</value></data>
   <data name="Deck_MouseTip" xml:space="preserve"><value>Lleva el cursor del ratón al centro de la app del foco (o, si no hay, al centro del monitor principal)</value></data>
   <data name="Deck_Move" xml:space="preserve"><value>Mover apps</value></data>
+  <data name="Deck_MisfitName" xml:space="preserve"><value>Mover lo que no cabe en {0}. {1}</value></data>
   <data name="Deck_MoveHere" xml:space="preserve"><value>Mover aquí</value></data>
   <data name="Deck_MoveHereName" xml:space="preserve"><value>Deck: Mover {0} a {1}</value></data>
+  <data name="Deck_NoRoom" xml:space="preserve"><value>{0} no cabe aquí: {1}</value></data>
+  <data name="Deck_NoRoomName" xml:space="preserve"><value>Deck: {0} no es destino. {1}</value></data>
   <data name="Deck_MoveShort" xml:space="preserve"><value>Mover</value></data>
   <data name="Deck_Moving" xml:space="preserve"><value>Moviendo…</value></data>
   <data name="Deck_PickAll" xml:space="preserve"><value>Todas</value></data>

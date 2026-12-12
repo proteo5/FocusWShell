@@ -141,6 +141,17 @@ public static class DeckPreview
             Save(three, width, height, Path.Combine(folder, $"apilado-{name}-tres.png"));
             Save(Sample(manyApps: true) with { Panels = two.Panels.Select(p => p.Id == "trabajo" ? Sample(manyApps: true).Panels[1] : p).ToList(), Displays = two.Displays }, width, height, Path.Combine(folder, $"apilado-{name}-muchas.png"));
             Save(two, width, height, Path.Combine(folder, $"apilado-{name}-mover.png"), mode: "mover");
+            // Grafana está en el HP y no cabe: ⚠ en la app y en la cabecera de su panel; y lo que hace ese botón.
+            var misfit = two with
+            {
+                Panels = [.. two.Panels.Select(p => p.Display == "hp" ? p with { NoRoom = new Dictionary<nint, string> { [7] = Core.Layout.PanelRoom.WhyNot(new(800, 600), new(960, 452))! } } : p)],
+            };
+            Save(misfit, width, height, Path.Combine(folder, $"apilado-{name}-no-cabe.png"));
+            Save(misfit, width, height, Path.Combine(folder, $"apilado-{name}-no-cabe-moviendo.png"), mode: "mover-mal-puesta");
+            // Spotify (libre) no cabe de alto en el HP: sus dos paneles no son destino.
+            Save(
+                two with { Panels = [.. two.Panels.Select(p => p.Display == "hp" ? p with { NoRoom = new Dictionary<nint, string> { [55] = Core.Layout.PanelRoom.WhyNot(new(800, 600), new(960, 452))! } } : p)] },
+                width, height, Path.Combine(folder, $"apilado-{name}-mover-no-cabe.png"), mode: "mover-no-cabe");
             Save(two, width, height, Path.Combine(folder, $"apilado-{name}-paginas.png"), mode: "paginas");
         }
     }

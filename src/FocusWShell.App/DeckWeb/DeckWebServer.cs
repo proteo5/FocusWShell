@@ -595,14 +595,15 @@ public sealed class DeckWebServer : IAsyncDisposable
             case "move":
                 // Una app («id») o varias («ids»), en una sola pasada y en el orden en que llegan.
                 var panel = root.GetProperty("panel").GetString();
-                bool known = panel == "free" || _state().Panels.Any(p => p.Id == panel);
+                var destination = _state().Panels.FirstOrDefault(p => p.Id == panel);
+                bool known = panel == "free" || destination is not null;
                 var moves = new List<Command>();
                 var ids = root.TryGetProperty("ids", out var many) && many.ValueKind == JsonValueKind.Array
                     ? many.EnumerateArray().Take(64).Select(e => e.GetString()).ToList()
                     : [root.TryGetProperty("id", out var one) ? one.GetString() : null];
                 foreach (var app in ids.Select(Lookup).OfType<DeckApp>().DistinctBy(a => a.Handle))
                 {
-                    if (!known || app.Handle is not { } h)
+                    if (!known || app.Handle is not { } h || destination?.WhyNot(app) is not null)
                     {
                         continue;
                     }
@@ -866,6 +867,10 @@ public sealed class DeckWebServer : IAsyncDisposable
                 pinned = a.App?.Pinned == true,
                 canPin = a.App is not null && a.PanelId is not null && a.State != ListItemState.Unmovable,
                 panel = a.PanelId,
+                // Por qué no cabe en el panel donde está, si es el caso: ⚠.
+                misfit = s.Panels.FirstOrDefault(p => p.IsMisfit(a))?.WhyNot(a),
+                // Paneles donde no cabe ni estando sola, y por qué: en Mover… no son destino.
+                noRoom = s.Panels.Where(p => p.Id != a.PanelId && p.WhyNot(a) is not null).ToDictionary(p => p.Id, p => p.WhyNot(a)),
             };
 
             var known = s.Displays.Select(d => d.Display ?? "").ToHashSet(StringComparer.OrdinalIgnoreCase);

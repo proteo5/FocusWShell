@@ -67,8 +67,8 @@ public class SharedEdgeTests
     [Fact]
     public void FreeEdgeKeepsTheHalfFloorAndOverflowsOutward()
     {
-        // El mismo caso sin monitor vecino: se mantiene la regla de M0.
-        var r = SceneLayoutEngine.Compute(Scene(Standard, [Win(1, "WhatsApp", 486)], Win(2, "Explorer"), [Win(3, "ChatGPT")], false, false));
+        // El mismo caso sin monitor vecino, y sin que Trabajo pueda ceder: se mantiene la regla de M0.
+        var r = SceneLayoutEngine.Compute(Scene(Standard, [Win(1, "WhatsApp", 486)], Win(2, "Explorer"), [Win(3, "ChatGPT", 518)], false, false));
 
         Assert.Equal(960, r.CenterColumn.Width);
         Assert.True(Target(r, 1).Rect.Left < Standard.Left);

@@ -229,32 +229,135 @@ public sealed class SceneApplier
         }
 
         Catalog = minSizes.Load();
+        ReadMinimums();
+    }
+
+    /// <summary>Mínimo visible de cada ventana que lo declara, en píxeles lógicos.</summary>
+    private readonly Dictionary<nint, PixelSize> _declared = [];
+
+    /// <summary>Si lo que declaran las ventanas corrigió el catálogo: se guarda al aplicar.</summary>
+    private bool _corrected;
+
+    /// <summary>Pregunta a cada ventana su mínimo, y corrige con eso y con lo que se ve lo que se había aprendido.</summary>
+    private void ReadMinimums()
+    {
+        var before = Catalog.Entries.ToDictionary();
+        foreach (var w in _byHandle.Values)
+        {
+            ReadMinimum(w);
+        }
+
+        _corrected = before.Count != Catalog.Entries.Count || Catalog.Entries.Any(e => !before.TryGetValue(e.Key, out var old) || old != e.Value);
+    }
+
+    private void ReadMinimum(WindowSnapshot w)
+    {
+        var key = MinSizeCatalog.KeyFor(w);
+        bool normal = w is { IsMinimized: false, IsMaximized: false } && !w.VisibleBounds.IsEmpty;
+        if (normal)
+        {
+            Catalog.Disprove(key, new PixelSize(w.VisibleBounds.Width, w.VisibleBounds.Height), w.Dpi);
+        }
+
+        if (WindowMover.DeclaredMinimum(w.Handle) is { } answer)
+        {
+            _minSizes.Declared[w.Handle] = answer;
+        }
+        else if (!_minSizes.Declared.TryGetValue(w.Handle, out answer))
+        {
+            return; // no contesta y nunca contestó: queda lo aprendido
+        }
+
+        PixelSize? frame = normal ? new PixelSize(w.Bounds.Width - w.VisibleBounds.Width, w.Bounds.Height - w.VisibleBounds.Height) : null;
+        _declared[w.Handle] = Catalog.Resolve(key, answer, frame, w.Dpi);
+    }
+
+    /// <summary>Mínimo de una ventana a un DPI: lo que declara y lo que impuso su app; si no contesta, lo aprendido.</summary>
+    private PixelSize? MinimumOf(WindowSnapshot w, int dpi)
+    {
+        var key = MinSizeCatalog.KeyFor(w);
+        if (!_declared.TryGetValue(w.Handle, out var declared))
+        {
+            return Catalog.Get(key, dpi);
+        }
+
+        // Lo suyo (dos ventanas de una app pueden tener mínimos distintos) y lo que la app haya impuesto.
+        Catalog.Enforced.TryGetValue(key, out var enforced);
+        return MinSizeCatalog.Physical(new PixelSize(Math.Max(declared.Width, enforced.Width), Math.Max(declared.Height, enforced.Height)), dpi);
+    }
+
+    private static PixelSize Larger(PixelSize? min, PixelSize own) =>
+        min is { } m ? new PixelSize(Math.Max(m.Width, own.Width), Math.Max(m.Height, own.Height)) : own;
+
+    // --- ¿Cabe en ese panel? ------------------------------------------------------------------------------
+
+    private (SceneInput Principal, List<AuxInput> Aux)? _roomInputs;
+    private readonly Dictionary<(nint Window, string Panel), string?> _whyNot = [];
+
+    /// <summary>
+    /// Por qué la ventana no cabría en un panel ni siendo la única, o <c>null</c> si cabe (o si no se sabe).
+    /// La ventana puede no estar en la escena (una libre). Se calcula una vez por escena, ventana y panel.
+    /// </summary>
+    /// <param name="aux">El monitor auxiliar del panel (sin la zona del deck), o <c>null</c> si está en el principal.</param>
+    /// <param name="fixedSize">Su tamaño, si es una libre de tamaño fijo (los de la escena ya se conocen).</param>
+    public string? WhyNotIn(WindowSnapshot w, PanelAssignment panel, DisplayInfo? aux, bool noMaximize, PixelSize? fixedSize)
+    {
+        ArgumentNullException.ThrowIfNull(w);
+        ArgumentNullException.ThrowIfNull(panel);
+        if (_whyNot.TryGetValue((w.Handle, panel.Id), out var known))
+        {
+            return known;
+        }
+
+        if (!_byHandle.ContainsKey(w.Handle) && _byHandle.TryAdd(w.Handle, w))
+        {
+            ReadMinimum(w); // una libre: aún no se le había preguntado
+        }
+
+        _roomInputs ??= Inputs([]);
+        var (principal, auxes) = _roomInputs.Value;
+        int dpi = aux?.Dpi ?? _display.Dpi;
+        var min = MinimumOf(w, dpi);
+        if ((fixedSize ?? (_assignment.FixedSizes.TryGetValue(w.Handle, out var managed) ? managed : null)) is { } own)
+        {
+            min = Larger(min, FixedSize.Scale(own, w.Dpi, dpi));
+        }
+
+        var room = aux is null
+            ? PanelRoom.Of(principal, panel.Id, w.Handle)
+            : PanelRoom.Of(
+                auxes.FirstOrDefault(a => a.Display == aux.Key)
+                    ?? new AuxInput(aux.Key, aux.WorkArea, [], _options.Gap, Scale(_options.PanelTopInset, dpi)) { NoMaximize = noMaximize },
+                new PanelInput(panel.Id, panel.Side, panel.Width, panel.Template, []) { Slot = panel.Slot, Height = panel.Height },
+                w.Handle);
+        return _whyNot[(w.Handle, panel.Id)] = PanelRoom.WhyNot(min, room);
     }
 
     public MinSizeCatalog Catalog { get; }
 
-    public ScenePlan Plan()
+    /// <summary>Tamaño fijo de una ventana a la escala de su destino, si lo tiene; lo anota en <paramref name="sizes"/>.</summary>
+    private PixelSize? FixedAt(WindowSnapshot w, int dpi, Dictionary<nint, PixelSize> sizes)
     {
-        // Tamaño fijo: el motor le reserva al menos su tamaño, y después se coloca dentro de su hueco.
-        var fixedSizes = new Dictionary<nint, PixelSize>();
-        PixelSize? FixedAt(WindowSnapshot w, int dpi)
+        if (!_assignment.FixedSizes.TryGetValue(w.Handle, out var own))
         {
-            if (!_assignment.FixedSizes.TryGetValue(w.Handle, out var own))
-            {
-                return null;
-            }
-
-            var size = FixedSize.Scale(own, w.Dpi, dpi);
-            fixedSizes[w.Handle] = size;
-            return size;
+            return null;
         }
 
+        var size = FixedSize.Scale(own, w.Dpi, dpi);
+        sizes[w.Handle] = size;
+        return size;
+    }
+
+    /// <summary>La escena como la piden los motores: el principal y cada auxiliar.</summary>
+    /// <param name="fixedSizes">Se rellena con las de tamaño fijo: el motor les reserva al menos su tamaño.</param>
+    private (SceneInput Principal, List<AuxInput> Aux) Inputs(Dictionary<nint, PixelSize> fixedSizes)
+    {
         LayoutWindow ToLayout(WindowSnapshot w, int dpi)
         {
-            var min = Catalog.Get(MinSizeCatalog.KeyFor(w), dpi);
-            if (FixedAt(w, dpi) is { } own)
+            var min = MinimumOf(w, dpi);
+            if (FixedAt(w, dpi, fixedSizes) is { } own)
             {
-                min = min is { } m ? new PixelSize(Math.Max(m.Width, own.Width), Math.Max(m.Height, own.Height)) : own;
+                min = Larger(min, own);
             }
 
             return new(w.Handle, Path.GetFileNameWithoutExtension(w.ProcessName), min)
@@ -296,13 +399,13 @@ public sealed class SceneApplier
             LeftLower = Lower(_assignment.ContextLower, PanelSide.Left, _options.ContextWeight, shared.Left),
             RightLower = Lower(_assignment.WorkLower, PanelSide.Right, _options.WorkWeight, shared.Right),
         };
-        var principal = SceneLayoutEngine.Compute(principalInput with
+        var principal = principalInput with
         {
             Left = Scrolled(principalInput.Left),
             Right = Scrolled(principalInput.Right),
             LeftLower = principalInput.LeftLower is { } ll ? Scrolled(ll) : null,
             RightLower = principalInput.RightLower is { } rl ? Scrolled(rl) : null,
-        });
+        };
 
         PanelInput? Lower(PanelAssignment? p, PanelSide side, double weight, bool sharedEdge) =>
             p is null
@@ -315,7 +418,7 @@ public sealed class SceneApplier
                 };
 
         var aux = _assignment.Aux
-            .Select(a => AuxLayoutEngine.Compute(new AuxInput(
+            .Select(a => new AuxInput(
                 a.Display.Key,
                 a.Display.WorkArea,
                 a.Panels
@@ -329,13 +432,23 @@ public sealed class SceneApplier
                 MinCellWidth = Scale(_options.MinCellWidth, a.Display.Dpi),
                 MinRowHeight = Scale(_options.MinRowHeight, a.Display.Dpi),
                 NoMaximize = a.NoMaximize,
-            }))
+            })
             .ToList();
+        return (principal, aux);
+    }
+
+    public ScenePlan Plan()
+    {
+        // Tamaño fijo: el motor le reserva al menos su tamaño, y después se coloca dentro de su hueco.
+        var fixedSizes = new Dictionary<nint, PixelSize>();
+        var (principalInput, auxInputs) = Inputs(fixedSizes);
+        var principal = SceneLayoutEngine.Compute(principalInput);
+        var aux = auxInputs.Select(AuxLayoutEngine.Compute).ToList();
 
         IReadOnlyList<WindowTarget> fullscreen = [];
         if (_assignment.Fullscreen is { } full)
         {
-            _ = FixedAt(full.Window, full.Display.Dpi);
+            _ = FixedAt(full.Window, full.Display.Dpi, fixedSizes);
             fullscreen = [new WindowTarget(full.Window.Handle, Path.GetFileNameWithoutExtension(full.Window.ProcessName), "Pantalla completa", TargetKind.Maximized, full.Display.WorkArea)];
         }
 
@@ -381,6 +494,10 @@ public sealed class SceneApplier
         }
 
         journal.AddIfMissing(captures);
+        if (_corrected && _options.Learn)
+        {
+            _minSizes.Save(Catalog);
+        }
 
         var passes = new List<ApplyPass>();
         IReadOnlyList<AppliedWindow> applied = [];
@@ -491,8 +608,10 @@ public sealed class SceneApplier
             {
                 int dpi = _dpiByHandle.GetValueOrDefault(target.Handle, _display.Dpi);
                 var key = MinSizeCatalog.KeyFor(w);
-                if (Catalog.Observe(key, new PixelSize(r.Target.Width, r.Target.Height), new PixelSize(r.Actual.Width, r.Actual.Height), dpi))
+                if (Catalog.Observe(key, new PixelSize(r.Target.Width, r.Target.Height), new PixelSize(r.Actual.Width, r.Actual.Height), dpi,
+                    r.Before is { } b ? new PixelSize(b.Width, b.Height) : null))
                 {
+                    Core.DiagLog.Write("mínimos", $"{key}: se le pidió {r.Target.Width}x{r.Target.Height}, quedó en {r.Actual.Width}x{r.Actual.Height} (antes {r.Before?.Width}x{r.Before?.Height}) → {Catalog.Entries[key]}");
                     learned.Add(Text.F(Strings.Apply_LearnedMin, target.Label, Catalog.Get(key, dpi)));
                 }
             }

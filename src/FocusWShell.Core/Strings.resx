@@ -45,6 +45,9 @@
   <data name="Note_NotBehindList" xml:space="preserve"><value>{0} no cabe detrás de la lista de {1}; se minimiza y su miniatura se ve con su última imagen.</value></data>
   <data name="Note_OverflowLeft" xml:space="preserve"><value>{0} necesita {1} px de ancho y {2} tiene {3}; se ancla al borde izquierdo y {4} px quedan fuera de pantalla.</value></data>
   <data name="Note_OverflowRight" xml:space="preserve"><value>{0} necesita {1} px de ancho y {2} tiene {3}; se ancla al borde derecho y {4} px quedan fuera de pantalla.</value></data>
+  <data name="NoRoom_Width" xml:space="preserve"><value>pide {0} px de ancho, hay {1}</value></data>
+  <data name="NoRoom_Height" xml:space="preserve"><value>pide {0} px de alto, hay {1}</value></data>
+  <data name="Note_PanelBorrowed" xml:space="preserve"><value>{0} tomó {1} px de {2} (que queda en {3} px) porque {4} necesita {5} px de ancho.</value></data>
   <data name="Note_PanelGrew" xml:space="preserve"><value>{0} se amplió {1} px (el foco queda en {2} px) porque {3} necesita {4} px de ancho.</value></data>
   <data name="Note_TilePages" xml:space="preserve"><value>{0}: sus ventanas ocupan {1} filas y caben {2}; se ven las filas {3}–{4} (▲ ▼ en su tira).</value></data>
   <data name="Note_TooTallCell" xml:space="preserve"><value>{0} necesita {1} px de alto y su celda tiene {2}; {3} px quedan por debajo.</value></data>

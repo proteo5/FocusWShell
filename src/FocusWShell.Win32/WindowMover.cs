@@ -20,6 +20,9 @@ public sealed record PlacementResult(
     int Attempts,
     string? Error)
 {
+    /// <summary>Rectángulo visible justo antes de moverla (ya restaurada), o <c>null</c> si no se llegó a leer.</summary>
+    public PixelRect? Before { get; init; }
+
     /// <summary>Desviación máxima de un borde, en píxeles.</summary>
     public int MaxDeviation => Math.Max(
         Math.Max(Math.Abs(Actual.Left - Target.Left), Math.Abs(Actual.Top - Target.Top)),
@@ -138,10 +141,12 @@ public static class WindowMover
 
         FrameMargins margins = default;
         PixelRect actual = default;
+        PixelRect? before = null;
         const int MaxAttempts = 2;
         for (int attempt = 1; attempt <= MaxAttempts; attempt++)
         {
             var (bounds, visible) = ReadRects(hwnd);
+            before ??= visible;
             margins = FrameMargins.Between(bounds, visible);
             var request = margins.Expand(visibleTarget);
 
@@ -149,18 +154,18 @@ public static class WindowMover
             {
                 var (_, current) = ReadRects(hwnd);
                 return new PlacementResult(
-                    visibleTarget, current, margins, attempt, Text.F(Strings.Move_ApiFailed, "SetWindowPos", Marshal.GetLastPInvokeError()));
+                    visibleTarget, current, margins, attempt, Text.F(Strings.Move_ApiFailed, "SetWindowPos", Marshal.GetLastPInvokeError())) { Before = before };
             }
 
             (_, actual) = ReadRects(hwnd);
-            var result = new PlacementResult(visibleTarget, actual, margins, attempt, null);
+            var result = new PlacementResult(visibleTarget, actual, margins, attempt, null) { Before = before };
             if (result.IsExact)
             {
                 return result;
             }
         }
 
-        return new PlacementResult(visibleTarget, actual, margins, MaxAttempts, null);
+        return new PlacementResult(visibleTarget, actual, margins, MaxAttempts, null) { Before = before };
     }
 
     /// <summary>
@@ -207,6 +212,7 @@ public static class WindowMover
 
         var margins = new FrameMargins[items.Count];
         var requests = new PixelRect[items.Count];
+        var before = new PixelRect[items.Count];
 
         // Ventanas que cambian a un monitor con otro DPI: la app se reescala por su cuenta al llegar
         // (WM_DPICHANGED), después de que el movimiento asíncrono ya se diera por bueno.
@@ -215,6 +221,7 @@ public static class WindowMover
         foreach (int i in live)
         {
             var (bounds, visible) = ReadRects(new HWND((void*)items[i].Handle));
+            before[i] = visible;
             margins[i] = FrameMargins.Between(bounds, visible);
             requests[i] = margins[i].Expand(items[i].Target);
         }
@@ -291,12 +298,12 @@ public static class WindowMover
         foreach (int i in live)
         {
             var (_, actual) = ReadRects(new HWND((void*)items[i].Handle));
-            var result = new PlacementResult(items[i].Target, actual, margins[i], 1, null);
+            var result = new PlacementResult(items[i].Target, actual, margins[i], 1, null) { Before = before[i] };
             if (!result.IsExact)
             {
                 corrections++;
                 var retry = Place(items[i].Handle, items[i].Target);
-                result = retry with { Attempts = retry.Attempts + 1 };
+                result = retry with { Attempts = retry.Attempts + 1, Before = before[i] };
             }
 
             results[i] = result;
@@ -363,6 +370,21 @@ public static class WindowMover
         }
 
         return PInvoke.EndDeferWindowPos(hdwp);
+    }
+
+    /// <summary>
+    /// El tamaño mínimo que declara la ventana (<c>WM_GETMINMAXINFO</c>), con sus bordes invisibles y a su DPI;
+    /// 0 en lo que no declara. <c>null</c> si no contesta a tiempo (está ocupada) o Windows no deja preguntarle.
+    /// Windows pasa la estructura de un proceso a otro porque es un mensaje del sistema.
+    /// </summary>
+    public static unsafe PixelSize? DeclaredMinimum(nint handle)
+    {
+        var info = default(MINMAXINFO);
+        nuint result;
+        var answered = PInvoke.SendMessageTimeout(
+            new HWND((void*)handle), PInvoke.WM_GETMINMAXINFO, default, new LPARAM((nint)(&info)),
+            SEND_MESSAGE_TIMEOUT_FLAGS.SMTO_ABORTIFHUNG, 50, &result);
+        return answered != 0 ? new PixelSize(Math.Max(0, info.ptMinTrackSize.X), Math.Max(0, info.ptMinTrackSize.Y)) : null;
     }
 
     /// <summary>Rectángulo visible actual (sin bordes invisibles).</summary>
