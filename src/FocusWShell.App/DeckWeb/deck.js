@@ -11,12 +11,12 @@ const T = {
     mouse: 'Ratón al foco', rearrange: 'Reordenar todas', resetTip: 'Mantén apretado para restablecer el ancho',
     tiles: 'Cuadrícula', stack: 'Pestañas', list: 'Lista', fill: 'Llenar', prevTab: 'Pestaña anterior', nextTab: 'Pestaña siguiente',
     pickPin: 'Toca una app para anclarla o desanclarla en su panel. Toca Anclar otra vez para terminar.',
-    pickApp: 'Toca las apps que quieres mover (una o varias del mismo panel).', pickPanel: n => n === 1 ? 'Toca otra del mismo panel, o el panel donde va (o Libres).' : `${n} apps elegidas: toca el panel donde van, o Libres.`, all: 'Todas', none: 'Ninguna',
+    pickApp: 'Toca las apps que quieres mover (una o varias del mismo panel).', pickPanel: n => n === 1 ? 'Toca otra del mismo panel, o el panel donde va (o Libres).' : `${n} apps elegidas: toca el panel donde van, o Libres.`, noRoom: (n, why) => `${n} no cabe aquí: ${why}`, fixMisfit: why => `Mover lo que no cabe. ${why}`, all: 'Todas', none: 'Ninguna',
     free: 'Libres', noFree: 'Sin ventanas libres.', pages: 'Páginas', nothingInFocus: 'Nada en el foco',
     monitors: n => `${n} ${n === 1 ? 'monitor' : 'monitores'}`, apps: n => `${n} apps`,
     locked: 'El PC está bloqueado', lockedHelp: 'Desbloquéalo en el PC y el deck vuelve solo.',
-    connecting: 'Conectando…', reconnecting: 'Sin conexión con el PC. Reintentando…', sites: 'Sitios', loose: 'Páginas sueltas',
-    retryNow: 'Reintentar ahora', narrower: 'Angostar', wider: 'Ensanchar', since: m => m < 1 ? 'Hace un momento' : m < 60 ? `Hace ${m} min` : `Hace ${Math.floor(m / 60)} h`,
+    connecting: 'Conectando…', reconnecting: 'Reconectando… los toques no llegan al PC', sites: 'Sitios', loose: 'Páginas sueltas',
+    retryNow: 'Reintentar ahora', since: m => m < 1 ? 'Hace un momento' : m < 60 ? `Hace ${m} min` : `Hace ${Math.floor(m / 60)} h`,
     away: {
       sleep: ['🌙', 'El PC está en suspensión', 'Cuando lo despiertes, el deck vuelve solo.'],
       shutdown: ['⏻', 'El PC se está apagando', 'Cuando lo enciendas e inicies sesión, el deck vuelve solo.'],
@@ -37,12 +37,12 @@ const T = {
     mouse: 'Mouse to focus', rearrange: 'Rearrange all', resetTip: 'Press and hold to reset the width',
     tiles: 'Tiles', stack: 'Tabs', list: 'List', fill: 'Fill', prevTab: 'Previous tab', nextTab: 'Next tab',
     pickPin: 'Tap an app to pin or unpin it in its panel. Tap Pin again to finish.',
-    pickApp: 'Tap the apps you want to move (one, or several from the same panel).', pickPanel: n => n === 1 ? 'Tap another one from the same panel, or the panel where it goes (or Free).' : `${n} apps chosen: tap the panel where they go, or Free.`, all: 'All', none: 'None',
+    pickApp: 'Tap the apps you want to move (one, or several from the same panel).', pickPanel: n => n === 1 ? 'Tap another one from the same panel, or the panel where it goes (or Free).' : `${n} apps chosen: tap the panel where they go, or Free.`, noRoom: (n, why) => `${n} doesn’t fit here: ${why}`, fixMisfit: why => `Move what doesn’t fit. ${why}`, all: 'All', none: 'None',
     free: 'Free', noFree: 'No free windows.', pages: 'Pages', nothingInFocus: 'Nothing in focus',
     monitors: n => `${n} ${n === 1 ? 'monitor' : 'monitors'}`, apps: n => `${n} apps`,
     locked: 'The PC is locked', lockedHelp: 'Unlock it on the PC and the deck comes back by itself.',
-    connecting: 'Connecting…', reconnecting: 'No connection to the PC. Retrying…', sites: 'Sites', loose: 'Single pages',
-    retryNow: 'Retry now', narrower: 'Narrower', wider: 'Wider', since: m => m < 1 ? 'Just now' : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ago`,
+    connecting: 'Connecting…', reconnecting: 'Reconnecting… taps don’t reach the PC', sites: 'Sites', loose: 'Single pages',
+    retryNow: 'Retry now', since: m => m < 1 ? 'Just now' : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ago`,
     away: {
       sleep: ['🌙', 'The PC is asleep', 'When you wake it up, the deck comes back by itself.'],
       shutdown: ['⏻', 'The PC is shutting down', 'When you turn it on and sign in, the deck comes back by itself.'],
@@ -70,7 +70,12 @@ let moving = null;            // null | 'app' | 'panel'
 let picked = [];             // las apps elegidas para mover: una o varias, todas del mismo panel (o de Libres)
 const pickedFrom = () => picked.length ? picked[0].panel || null : undefined;
 const isPicked = a => picked.some(x => x.id === a.id);
-function moveTo(panel) { send('move', { ids: picked.map(a => a.id), panel }); endMove(); }
+// Por qué no caben las elegidas en un panel (la primera que no cabe), o null si es un destino.
+function whyNot(panel) {
+  const a = picked.find(x => x.noRoom && x.noRoom[panel]);
+  return a ? L.noRoom(a.name, a.noRoom[panel]) : null;
+}
+function moveTo(panel) { if (whyNot(panel)) return; send('move', { ids: picked.map(a => a.id), panel }); endMove(); }
 let pinning = false;          // modo Anclar: tocar alterna el ancla; sigue prendido hasta tocarlo otra vez
 let minimizing = false, closing = false;   // Minimizar y Cerrar: se apagan tras un toque, como en el deck del PC
 let fulling = false, fullApp = null;       // Pantalla…: la app y, si hay varios monitores, el monitor
@@ -86,7 +91,10 @@ function lock(on) {
 }
 
 function status(text, bad) { $('status').textContent = text || ''; $('status').className = 'status' + (bad ? ' bad' : ''); }
-function send(cmd, data) { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ cmd, seq: ++seq, ...data })); }
+function send(cmd, data) {
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify({ cmd, seq: ++seq, ...data }));
+  else if (downSince) notice(true); // un toque sin conexión se pierde: que se vea por qué
+}
 
 // --- Conexión ---------------------------------------------------------------------------------------------
 // El PC manda algo al menos cada 3 s (un latido). Si pasan 8 s sin nada, la conexión se da por muerta: así se nota
@@ -94,11 +102,20 @@ function send(cmd, data) { if (ws && ws.readyState === 1) ws.send(JSON.stringify
 // antes por qué se va («bye»). La página no se recarga nunca: con el PC apagado, recargar deja la página de error
 // del navegador y ya nada reintenta. Sólo se vuelve a abrir la conexión, hasta que el PC conteste.
 const STALE = 8000;
-let alive = false, lastMsg = 0, downSince = 0, why = null, attempt = 0, retryTimer = 0, showTimer = 0, openTimer = 0;
+// Un corte breve (la wifi de la tablet que se duerme) no tapa el deck: pasado NOTICE, un aviso y el deck atenuado;
+// pasado COVER, la pantalla negra. Los dos cuentan desde que la conexión se dio por muerta.
+const NOTICE = 1200, COVER = 10000;
+let alive = false, lastMsg = 0, downSince = 0, why = null, attempt = 0, retryTimer = 0, showTimer = 0, noticeTimer = 0, openTimer = 0;
+
+function notice(on) {
+  clearTimeout(noticeTimer); noticeTimer = 0;
+  document.body.classList.toggle('reconnecting', on && !document.body.classList.contains('offline'));
+}
 
 function offline(on) {
   if (document.body.classList.contains('offline') === on) { renderOffline(); return; }
   document.body.classList.toggle('offline', on);
+  if (on) notice(false);
   if (on) { pagesOpen = false; site = null; clearModes(); }
   renderOffline();
 }
@@ -113,17 +130,18 @@ function renderOffline() {
 // Llegó el estado (o «bloqueado»): el PC está ahí.
 function back() {
   clearTimeout(showTimer); showTimer = 0; downSince = 0; why = null; attempt = 0;
+  notice(false);
   offline(false);
 }
 
 function connect() {
   clearTimeout(retryTimer); retryTimer = 0;
   if (ws) return; // ya hay una abriéndose o abierta
-  status(L.connecting);
+  if (!state) status(L.connecting); // al reconectar, la guía del modo («elige un panel») se queda
   const s = ws = new WebSocket(`ws://${location.host}/ws${location.search}`);
   // Con el PC suspendido, abrir puede tardar mucho en fallar: a los 6 s se da por fallido.
   openTimer = setTimeout(() => { if (s.readyState === 0) drop(s); }, 6000);
-  s.onopen = () => { clearTimeout(openTimer); alive = true; lastMsg = Date.now(); status(''); };
+  s.onopen = () => { clearTimeout(openTimer); alive = true; lastMsg = Date.now(); if (!state) status(''); };
   s.onclose = () => drop(s);
   s.onmessage = e => {
     lastMsg = Date.now();
@@ -144,12 +162,12 @@ function drop(s) {
   try { s.close(); } catch { /* ya cerrada */ }
   ws = null; alive = false;
   if (!downSince) downSince = Date.now();
-  // Si el PC dijo por qué se va, se tapa ya; un corte sin aviso, si dura más de 2,5 s (uno breve no parpadea).
+  // Si el PC dijo por qué se va, se tapa ya; un corte sin aviso, sólo si dura más de COVER.
   if (why) offline(true);
   else if (!showTimer && !document.body.classList.contains('offline')) {
-    showTimer = setTimeout(() => { showTimer = 0; if (!ws || !alive) { why = why || 'lost'; offline(true); } }, 2500);
+    showTimer = setTimeout(() => { showTimer = 0; if (!ws || !alive) { why = why || 'lost'; offline(true); } }, COVER);
+    noticeTimer = setTimeout(() => notice(true), NOTICE);
   }
-  status(L.reconnecting, true);
   // Rápido el primer minuto; después cada 30 s, sin rendirse.
   const delay = Date.now() - downSince < 60000 ? Math.min(500 * 2 ** attempt, 8000) : 30000;
   attempt++;
@@ -190,7 +208,8 @@ function renderLeft() {
   const move = $('move');
   move.classList.toggle('on', !!moving);
   move.querySelector('span').textContent = moving ? L.moving : L.move;
-  if (moving) status(moving === 'app' ? L.pickApp : L.pickPanel(picked.length));
+  const bad = moving && picked.find(a => a.misfit);
+  if (moving) status((bad ? L.noRoom(bad.name, bad.misfit) + '. ' : '') + (moving === 'app' ? L.pickApp : L.pickPanel(picked.length)));
   $('pin').classList.toggle('on', pinning);
   $('pin').querySelector('span').textContent = pinning ? L.pinning : L.pin;
   if (pinning) status(L.pickPin);
@@ -222,25 +241,12 @@ function renderLeft() {
   for (const b of state.layout || []) {
     const btn = document.createElement('button');
     btn.textContent = b.label; btn.title = L.resetTip; btn.className = b.on ? 'on' : '';
-    // Su parte del ancho, debajo del nombre: los −/+ de abajo la cambian.
+    // Su parte del ancho, debajo del nombre.
     const share = b.on && (state.widths || []).find(w => w.side === b.key);
     if (share) { const pct = document.createElement('small'); pct.textContent = `${share.pct} %`; btn.append(document.createElement('br'), pct); }
     btn.onclick = () => send('view', { key: b.key });
     holdToReset(btn);
     lay.appendChild(btn);
-  }
-
-  // −/+ del ancho de cada columna prendida, con su parte del monitor.
-  const widths = $('widths'); widths.innerHTML = '';
-  widths.hidden = !(state.widths || []).length;
-  for (const w of state.widths || []) {
-    const box = document.createElement('div'); box.className = 'width';
-    const minus = document.createElement('button'); minus.textContent = '−'; minus.title = L.narrower;
-    minus.onclick = () => send('nudge', { side: w.side, step: -1 });
-    const plus = document.createElement('button'); plus.textContent = '+'; plus.title = L.wider;
-    plus.onclick = () => send('nudge', { side: w.side, step: 1 });
-    minus.title += ' ' + w.icon; plus.title += ' ' + w.icon; // en el mismo orden que los botones de arriba
-    box.append(minus, plus); widths.appendChild(box);
   }
 
   $('awake').classList.toggle('on', !!state.keepAwake);
@@ -303,7 +309,8 @@ function appButton(a) {
     + (minimizing ? (canMinimize(a) ? ' minimizable' + (a.state === 'Parked' ? ' parked' : '') : ' away') : '')
     + (closing ? (canMove(a) ? ' closable' : ' away') : '')
     + (fulling ? (canMove(a) ? ' fullable' + (fullApp && fullApp.id === a.id ? ' chosen' : '') : ' away') : '');
-  b.innerHTML = `${a.pinned ? '<span class="pin">📌</span>' : ''}${img(a.key, a.name)}<span>${esc(a.name + mark)}</span>`;
+  if (a.misfit) { b.title = L.noRoom(a.name, a.misfit); b.setAttribute('aria-label', b.title); }
+  b.innerHTML = `${a.misfit ? '<span class="misfit">⚠</span>' : ''}${a.pinned ? '<span class="pin">📌</span>' : ''}${img(a.key, a.name)}<span>${esc(a.name + mark)}</span>`;
   b.onclick = e => {
     e.stopPropagation();
     if (pinning) { if (a.canPin) send('pin', { id: a.id }); return; }
@@ -365,6 +372,12 @@ function panelTools(p) {
     b.onclick = e => { e.stopPropagation(); if (!anyMode()) click(); };
     tools.appendChild(b);
   };
+  // Apps que no caben aquí: un toque las elige para mover, y los paneles donde sí caben se encienden.
+  const misfits = p.apps.filter(a => a.misfit);
+  if (misfits.length && !anyMode()) {
+    add('⚠', L.fixMisfit(misfits.map(a => L.noRoom(a.name, a.misfit)).join('. ')), false, () => { picked = misfits; moving = 'panel'; render(); });
+    tools.lastChild.className = 'fix';
+  }
   if (p.tabs > 1) {
     add('◀', L.prevTab, false, () => send('tabPrev', { panel: p.id }));
     add('▶', L.nextTab, false, () => send('tabNext', { panel: p.id }));
@@ -391,8 +404,9 @@ function pickAll(p) {
 
 function panelCard(p) {
   const card = document.createElement('section');
-  const target = moving === 'panel' && pickedFrom() !== p.id;
-  card.className = 'panel' + (p.off ? ' off' : '') + (target ? ' target' : '');
+  const other = moving === 'panel' && pickedFrom() !== p.id;
+  const why = other ? whyNot(p.id) : null, target = other && !why;
+  card.className = 'panel' + (p.off ? ' off' : '') + (target ? ' target' : '') + (why ? ' noroom' : '');
   const side = { Left: { es: 'izquierda', en: 'left' }, Right: { es: 'derecha', en: 'right' } }[p.side];
   const h3 = document.createElement('h3');
   h3.innerHTML = `<span class="title"><b>${esc(p.name.toUpperCase())}</b> <span>${side ? side[L === T.es ? 'es' : 'en'] : ''}</span></span>`;
@@ -402,6 +416,7 @@ function panelCard(p) {
   stable(p).filter(shown).forEach(a => apps.appendChild(appButton(a)));
   card.appendChild(apps);
   if (target) card.onclick = () => moveTo(p.id);
+  if (why) card.insertAdjacentHTML('beforeend', `<div class="why"><span>${esc(why)}</span></div>`);
   return card;
 }
 

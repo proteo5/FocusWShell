@@ -63,7 +63,7 @@ Con una columna apagada, sus apps se minimizan y esperan en su panel; tocar una 
 
 En un monitor **ultrawide** (21:9 o más ancho) hay dos más: con un lado apagado, un botón extra trae la otra columna a ese lado, así los dos paneles quedan juntos y el foco se va al borde: *Contexto · Trabajo · foco*, o *foco · Trabajo · Contexto*.
 
-Cada disposición recuerda sus anchos. Para cambiarlos, arrastra el **tirador** (una barrita con ⋮) que está a la mitad de la línea entre dos columnas: mientras arrastras, una línea y la parte de cada lado muestran dónde quedará. Doble clic en el tirador vuelve al de por defecto. También puedes arrastrar el borde entre dos ventanas, usar **−** y **+** en el deck, o **Restablecer ancho** en el menú de los botones de la disposición.
+Cada disposición recuerda sus anchos. Para cambiarlos, arrastra el **tirador** (una barrita con ⋮) que está a la mitad de la línea entre dos columnas: mientras arrastras, una línea y la parte de cada lado muestran dónde quedará. Doble clic en el tirador vuelve al de por defecto. También puedes arrastrar el borde entre dos ventanas, o usar **Restablecer ancho** en el menú de los botones de la disposición.
 
 Los mismos tiradores reparten el ancho entre las dos columnas de otro monitor, y el alto entre dos paneles apilados (con ⋯).
 

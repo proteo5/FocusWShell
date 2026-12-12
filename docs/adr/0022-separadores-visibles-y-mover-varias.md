@@ -22,6 +22,10 @@ Dos pedidos de quienes usan FocusWShell:
 - **Todas / Ninguna** en la cabecera del panel de origen (o en todos, si aún no hay ninguna): elige sus apps de un toque.
 - Los demás paneles y Libres siguen siendo destino enteros, también sobre sus iconos (un panel lleno no deja hueco donde tocar). Por eso las elegidas son de un solo panel: tocar una app de otro panel es el destino, no sumarla.
 - El foco sólo recibe una app: con varias elegidas no es destino.
+- **Un panel donde la app no cabe no es destino** (2026-12-11). Los dos decks lo atenúan y dicen por qué: «Spotify no cabe aquí: pide 600 px de alto, hay 452». Con varias elegidas, basta con que una no quepa. Tampoco admite soltarla arrastrada, sale desactivado en el menú de la app y el servidor web no hace caso si llega el comando.
+  - «No cabe» es que no cabría **ni siendo la única** del panel, con el foco y la otra columna cediendo lo que pueden (`PanelRoom`, con los mismos números que los motores). Si cabe pero el panel está lleno, se permite: pasa a otra fila.
+  - No se limita si no se conoce su mínimo, ni en un panel en lista (se ve por su miniatura) ni en una columna apagada.
+  - **Una app que ya está en un panel donde no cabe** (llegó por una escena, al arrastrar su ventana, o el panel se achicó) se queda en él y lleva ⚠ en los dos decks. La cabecera del panel muestra un botón ⚠: elige esas apps como en **Mover…**, dice por qué no caben y enciende los paneles donde sí. No se liberan solas: el problema puede ser pasajero, y libre taparía a las demás y perdería su panel. Tocar la app la sigue llevando al foco.
 - Se mueven en una sola pasada (varios `SendTo`, `Adopt` o `Release` en un `Run`), en el orden en que se eligieron. El protocolo web acepta `move` con `ids` además de `id`.
 
 ### Separadores visibles
@@ -35,7 +39,9 @@ Dos pedidos de quienes usan FocusWShell:
 
 - `Panel.Width` (relativo, 1 por defecto) es la parte del ancho del monitor de la columna del panel; la guardan todos los paneles de esa columna, y las escenas (`ScenePanel.Width`). `SetColumnWidths(display, izquierda, derecha)` la cambia.
 
-### −/+ en los decks
+### −/+ en los decks (retirado el 2026-12-11)
+
+> **Enmienda (2026-12-11):** se quitaron de los dos decks, con el comando `nudge` y `ViewWeights.Nudge`. En el uso diario los tiradores del monitor bastan, y la fila ocupaba espacio en el deck. El deck web conserva la parte del ancho bajo el nombre de cada columna. Lo que sigue es lo que se publicó en 0.8.0-alpha.
 
 - Debajo de los interruptores de la disposición, **−** y **+** por columna prendida, con su parte del ancho visible: 5 % por toque, a costa del foco (`ViewWeights.Nudge`). Ninguna columna baja del 8 % ni el foco del 25 %. En la web, el comando `nudge` (`side`, `step`).
 - Los auxiliares no tienen −/+ en el deck: para ellos, el tirador.

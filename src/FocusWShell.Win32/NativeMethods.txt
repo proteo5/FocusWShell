@@ -144,6 +144,11 @@ SetSuspendState
 ScreenToClient
 PostMessage
 
+// Tamaño mínimo que declara una ventana
+SendMessageTimeout
+MINMAXINFO
+WM_GETMINMAXINFO
+
 // Actividad (ADR 0019): tiempo sin entrada
 GetLastInputInfo
 LASTINPUTINFO

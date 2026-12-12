@@ -258,11 +258,24 @@ public sealed class DeckWebServer : IAsyncDisposable
             try
             {
                 await Task.Delay(TimeSpan.FromSeconds(3), debounce.Token);
-                var now = PrivateNetworks.Read().Addresses;
-                if (!now.SequenceEqual(_addresses))
+                var now = PrivateNetworks.Read();
+                if (now.Failed || now.Addresses.SequenceEqual(_addresses))
                 {
-                    await ListenAsync();
+                    return; // Windows no contestó, o no cambió nada: se sigue escuchando donde está
                 }
+
+                // Un parpadeo (la wifi que renueva, Windows que un instante no da la categoría de la red) no
+                // reinicia el servidor, que cortaría la tablet: el cambio tiene que seguir ahí 5 s después.
+                await Task.Delay(TimeSpan.FromSeconds(5), debounce.Token);
+                var again = PrivateNetworks.Read();
+                if (again.Failed || !again.Addresses.SequenceEqual(now.Addresses))
+                {
+                    Core.DiagLog.Write("deck-red", $"redes: parpadeo ignorado [{string.Join(", ", _addresses)}] → [{string.Join(", ", now.Addresses)}]");
+                    return;
+                }
+
+                Core.DiagLog.Write("deck-red", $"redes: se vuelve a escuchar [{string.Join(", ", _addresses)}] → [{string.Join(", ", again.Addresses)}]");
+                await ListenAsync();
             }
             catch (OperationCanceledException)
             {
@@ -414,6 +427,7 @@ public sealed class DeckWebServer : IAsyncDisposable
 
         using var socket = await context.WebSockets.AcceptWebSocketAsync();
         _sockets[socket] = device.Id;
+        Core.DiagLog.Write("deck-red", $"{device.Name}: conectado desde {context.Connection.RemoteIpAddress}");
         var lastPages = DateTime.MinValue;
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
         var send = new SemaphoreSlim(1);
@@ -539,6 +553,11 @@ public sealed class DeckWebServer : IAsyncDisposable
                     lastPages = DateTime.UtcNow;
                 }
 
+                if (root.TryGetProperty("cmd", out var logged) && logged.GetString() is { } name && name != "pages")
+                {
+                    Core.DiagLog.Write("deck-red", $"{device.Name}: {root.GetRawText()}");
+                }
+
                 var reply = await Handle(root);
                 await Send(reply ?? new { type = "ack", seq, ok = true });
                 await PushIfChanged();
@@ -549,6 +568,7 @@ public sealed class DeckWebServer : IAsyncDisposable
         }
         finally
         {
+            Core.DiagLog.Write("deck-red", $"{device.Name}: desconectado ({socket.State}, {socket.CloseStatus?.ToString() ?? "sin cierre"})");
             _sockets.TryRemove(socket, out _);
             _leaves.TryRemove(socket, out _);
             await cancel.CancelAsync();
@@ -575,14 +595,15 @@ public sealed class DeckWebServer : IAsyncDisposable
             case "move":
                 // Una app («id») o varias («ids»), en una sola pasada y en el orden en que llegan.
                 var panel = root.GetProperty("panel").GetString();
-                bool known = panel == "free" || _state().Panels.Any(p => p.Id == panel);
+                var destination = _state().Panels.FirstOrDefault(p => p.Id == panel);
+                bool known = panel == "free" || destination is not null;
                 var moves = new List<Command>();
                 var ids = root.TryGetProperty("ids", out var many) && many.ValueKind == JsonValueKind.Array
                     ? many.EnumerateArray().Take(64).Select(e => e.GetString()).ToList()
                     : [root.TryGetProperty("id", out var one) ? one.GetString() : null];
                 foreach (var app in ids.Select(Lookup).OfType<DeckApp>().DistinctBy(a => a.Handle))
                 {
-                    if (!known || app.Handle is not { } h)
+                    if (!known || app.Handle is not { } h || destination?.WhyNot(app) is not null)
                     {
                         continue;
                     }
@@ -629,19 +650,6 @@ public sealed class DeckWebServer : IAsyncDisposable
             case "resetWidth":
                 await Run(new SetProportions(_state().View, null));
                 break;
-            case "nudge" when root.TryGetProperty("side", out var nudgeSide) && root.TryGetProperty("step", out var nudgeStep):
-            {
-                // −/+ del ancho de una columna del principal: un 5 % del ancho visible, a costa del foco.
-                var now = _state();
-                var side = nudgeSide.GetString() == "right" ? PanelSide.Right : PanelSide.Left;
-                bool l = MainArrangement.LeftOn(now.View), r = MainArrangement.RightOn(now.View);
-                if (side == PanelSide.Left ? l : r)
-                {
-                    await Run(new SetProportions(now.View, now.Weights.Nudge(side, Math.Sign(nudgeStep.GetInt32()) * 0.05, l, r)));
-                }
-
-                break;
-            }
             case "minimize" when App() is { Handle: { } h, PanelId: not null, State: not ListItemState.Unmovable } app:
                 await Run(app.State == ListItemState.Parked ? new Restore(h) : new Park(h));
                 break;
@@ -775,19 +783,19 @@ public sealed class DeckWebServer : IAsyncDisposable
     /// La disposición del principal, como en el deck del PC (<c>DeckWindow.ArrangementButtons</c>): prender y
     /// apagar cada columna y, en un ultrawide, traer una al otro lado.
     /// </summary>
-    /// <summary>La parte del ancho de cada columna prendida del principal, para sus botones −/+.</summary>
+    /// <summary>La parte del ancho de cada columna prendida del principal, para mostrarla en su botón.</summary>
     private static List<object> Widths(DeckState s)
     {
         bool l = MainArrangement.LeftOn(s.View), r = MainArrangement.RightOn(s.View);
         var widths = new List<object>();
         if (l)
         {
-            widths.Add(new { side = "left", icon = "◧", pct = s.Weights.Share(PanelSide.Left, l, r) });
+            widths.Add(new { side = "left", pct = s.Weights.Share(PanelSide.Left, l, r) });
         }
 
         if (r)
         {
-            widths.Add(new { side = "right", icon = "◨", pct = s.Weights.Share(PanelSide.Right, l, r) });
+            widths.Add(new { side = "right", pct = s.Weights.Share(PanelSide.Right, l, r) });
         }
 
         return widths;
@@ -859,6 +867,10 @@ public sealed class DeckWebServer : IAsyncDisposable
                 pinned = a.App?.Pinned == true,
                 canPin = a.App is not null && a.PanelId is not null && a.State != ListItemState.Unmovable,
                 panel = a.PanelId,
+                // Por qué no cabe en el panel donde está, si es el caso: ⚠.
+                misfit = s.Panels.FirstOrDefault(p => p.IsMisfit(a))?.WhyNot(a),
+                // Paneles donde no cabe ni estando sola, y por qué: en Mover… no son destino.
+                noRoom = s.Panels.Where(p => p.Id != a.PanelId && p.WhyNot(a) is not null).ToDictionary(p => p.Id, p => p.WhyNot(a)),
             };
 
             var known = s.Displays.Select(d => d.Display ?? "").ToHashSet(StringComparer.OrdinalIgnoreCase);

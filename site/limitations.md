@@ -24,7 +24,7 @@ Full support (a focus and apps per desktop, and desktop tabs in the deck) is pla
 
 - **Apps running as administrator** cannot be moved by FocusWShell, which runs without elevation: Windows doesn't allow it. They show in Free in the deck, dimmed and with 🛡, and tapping one brings it to the front; the main window lists them with the reason. If an app doesn't need to be administrator (in its properties, Compatibility → "Run this program as an administrator"), turn that off and FocusWShell organizes it like the rest.
 - **Fullscreen games and presentations:** when an app goes fullscreen by itself (F11, a game), FocusWShell leaves that monitor alone until it exits. This has been tested with browsers; games and presentations have not been tested much yet.
-- Some apps have a **fixed size** or a large minimum size. FocusWShell learns it and makes room, or leaves them out of the layout with a note.
+- Some apps have a **fixed size** or a large minimum size. FocusWShell asks the app for it and makes room, with width from the focus and, if that is not enough, from the other panel. If it still does not fit (for example, Spotify asks for 800 × 600 and a bar-shaped screen is 480 px tall), it leaves the app out of the layout with a note.
 
 ## Browser pages
 

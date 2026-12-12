@@ -24,7 +24,7 @@ El soporte completo (un foco y unas apps por escritorio, y pestañas de escritor
 
 - **Las apps que se ejecutan como administrador** no las puede mover FocusWShell, que corre sin elevación: Windows no lo deja. Salen en Libres del deck, atenuadas y con 🛡, y tocarlas las trae al frente; en la ventana principal aparecen con el motivo. Si una app no necesita ser administrador (en sus propiedades, Compatibilidad → «Ejecutar este programa como administrador»), quítalo y FocusWShell la organiza como a las demás.
 - **Juegos y presentaciones en pantalla completa:** cuando una app se pone en pantalla completa por sí misma (F11, un juego), FocusWShell deja ese monitor en paz hasta que sale. Se ha probado con navegadores; con juegos y presentaciones, todavía poco.
-- Algunas apps tienen **tamaño fijo** o un tamaño mínimo grande. FocusWShell lo aprende y les hace sitio, o las deja fuera del layout con una nota.
+- Algunas apps tienen **tamaño fijo** o un tamaño mínimo grande. FocusWShell se lo pregunta a la app y le hace sitio, con ancho del foco y, si no basta, del otro panel. Si aun así no cabe (por ejemplo, Spotify pide 800 × 600 y una pantalla de barra mide 480 px de alto), la deja fuera del layout con una nota.
 
 ## Páginas de los navegadores
 

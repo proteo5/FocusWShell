@@ -67,9 +67,10 @@ public class StackedPanelsTests
     {
         var r = Principal([Win(1, "Slack")], [Win(2, "Docker", minW: 900)]);
 
-        // El Centro cede hasta su piso (la mitad del ancho): 172 px.
-        Assert.Equal(791, r.LeftColumn.Width);
-        Assert.Equal(new PixelRect(0, Inset, 791, 696), Target(r, 1).Rect);
+        // El Centro cede hasta su piso (la mitad del ancho), 172 px, y lo que falta lo pone la otra columna.
+        Assert.Equal(900, r.LeftColumn.Width);
+        Assert.Equal(1720, r.CenterColumn.Width);
+        Assert.Equal(new PixelRect(0, Inset, 900, 696), Target(r, 1).Rect);
         Assert.Contains(r.Notes, n => n.StartsWith("Notas se amplió", StringComparison.Ordinal));
     }
 

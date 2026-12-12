@@ -49,6 +49,77 @@ public class MinSizeCatalogTests
     }
 
     [Fact]
+    public void AWindowThatDidNotReactTeachesNothing()
+    {
+        // Ocupada, se quedó con el alto que tenía: eso no es su mínimo.
+        var catalog = new MinSizeCatalog();
+
+        Assert.False(catalog.Observe("msedge.exe", new PixelSize(772, 682), new PixelSize(772, 1364), 96, before: new PixelSize(772, 1364)));
+        Assert.Null(catalog.Get("msedge.exe", 96));
+    }
+
+    [Fact]
+    public void WhatTheWindowDeclaresReplacesAFalseLearnedMinimum()
+    {
+        var catalog = new MinSizeCatalog();
+        catalog.Entries["msedge.exe"] = new PixelSize(543, 1364);
+
+        var min = catalog.Resolve("msedge.exe", new PixelSize(557, 162), new PixelSize(14, 7), 96);
+
+        Assert.Equal(new PixelSize(543, 155), min);
+        Assert.Equal(min, catalog.Entries["msedge.exe"]);
+    }
+
+    [Fact]
+    public void MinimizedItKeepsTheVisibleMinimumAlreadyKnown()
+    {
+        // Minimizada no se pueden medir sus bordes: sin esto, el panel cambiaría 14 px al ocultarla.
+        var catalog = new MinSizeCatalog();
+        catalog.Entries["githubdesktop.exe"] = new PixelSize(962, 661);
+
+        Assert.Equal(new PixelSize(962, 661), catalog.Resolve("githubdesktop.exe", new PixelSize(976, 668), null, 96));
+        Assert.Equal(new PixelSize(800, 600), catalog.Resolve("spotify.exe", new PixelSize(800, 600), null, 96));
+    }
+
+    [Fact]
+    public void ADimensionItDoesNotDeclareUsesWhatWasLearned()
+    {
+        var catalog = new MinSizeCatalog();
+        catalog.Entries["calc.exe"] = new PixelSize(0, 501);
+
+        Assert.Equal(new PixelSize(320, 501), catalog.Resolve("calc.exe", new PixelSize(320, 0), default(PixelSize), 96));
+    }
+
+    [Fact]
+    public void AnAppThatImposesMoreThanItDeclaresKeepsItForTheSession()
+    {
+        var catalog = new MinSizeCatalog();
+        catalog.Observe("app.exe", new PixelSize(500, 400), new PixelSize(700, 400), 96, before: new PixelSize(900, 400));
+
+        Assert.Equal(new PixelSize(700, 300), catalog.Resolve("app.exe", new PixelSize(300, 300), default(PixelSize), 96));
+    }
+
+    [Fact]
+    public void SeeingItSmallerDisprovesItsMinimum()
+    {
+        var catalog = new MinSizeCatalog();
+        catalog.Observe("ssms.exe", new PixelSize(900, 1000), new PixelSize(900, 2084), 96);
+
+        Assert.True(catalog.Disprove("ssms.exe", new PixelSize(900, 1000), 96));
+        Assert.Equal(new PixelSize(0, 1000), catalog.Get("ssms.exe", 96));
+        Assert.False(catalog.Disprove("ssms.exe", new PixelSize(900, 1200), 96));
+    }
+
+    [Fact]
+    public void ADeclaredMinimumScalesWithTheDpiOfItsWindow()
+    {
+        var catalog = new MinSizeCatalog();
+
+        Assert.Equal(new PixelSize(800, 600), catalog.Resolve("spotify.exe", new PixelSize(1200, 900), default(PixelSize), 144));
+        Assert.Equal(new PixelSize(1200, 900), catalog.Get("spotify.exe", 144));
+    }
+
+    [Fact]
     public void KeyPrefersAppUserModelId()
     {
         var w = new WindowSnapshot { Handle = 1, Title = "t", ClassName = "c", ProcessId = 1, ProcessName = "Chrome.exe" };

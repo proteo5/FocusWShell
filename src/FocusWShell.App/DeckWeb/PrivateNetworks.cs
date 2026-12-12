@@ -18,11 +18,12 @@ internal static class PrivateNetworks
     /// <summary>Lo que dice Windows de las redes conectadas.</summary>
     /// <param name="Addresses">Las IPv4 de las redes privadas o de dominio, ordenadas.</param>
     /// <param name="PublicOnly">Hay redes conectadas, pero Windows las marca todas como públicas.</param>
-    public sealed record Result(IReadOnlyList<IPAddress> Addresses, bool PublicOnly);
+    /// <param name="Failed">Windows no contestó: no se sabe qué redes son privadas (no se escucha en ninguna).</param>
+    public sealed record Result(IReadOnlyList<IPAddress> Addresses, bool PublicOnly, bool Failed = false);
 
     public static Result Read()
     {
-        var (trusted, anyPublic) = Adapters();
+        var (trusted, anyPublic, failed) = Adapters();
         var addresses = NetworkInterface.GetAllNetworkInterfaces()
             .Where(n => n.OperationalStatus == OperationalStatus.Up && Guid.TryParse(n.Id, out var id) && trusted.Contains(id))
             .SelectMany(n => n.GetIPProperties().UnicastAddresses.Select(u => u.Address))
@@ -30,15 +31,15 @@ internal static class PrivateNetworks
             .Distinct()
             .OrderBy(a => a.ToString(), StringComparer.Ordinal)
             .ToList();
-        return new Result(addresses, addresses.Count == 0 && anyPublic);
+        return new Result(addresses, addresses.Count == 0 && anyPublic, failed);
     }
 
     /// <summary>Los adaptadores de las conexiones que no son públicas. Si Windows no responde, ninguno: no se escucha.</summary>
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1031", Justification = "Sin respuesta de Windows, no se escucha: es lo seguro.")]
-    private static (HashSet<Guid> Trusted, bool AnyPublic) Adapters()
+    private static (HashSet<Guid> Trusted, bool AnyPublic, bool Failed) Adapters()
     {
         var trusted = new HashSet<Guid>();
-        bool anyPublic = false;
+        bool anyPublic = false, failed = false;
         INetworkListManager? manager = null;
         try
         {
@@ -72,6 +73,7 @@ internal static class PrivateNetworks
         catch (Exception)
         {
             trusted.Clear();
+            failed = true;
         }
         finally
         {
@@ -81,7 +83,7 @@ internal static class PrivateNetworks
             }
         }
 
-        return (trusted, anyPublic);
+        return (trusted, anyPublic, failed);
     }
 
     // --- Network List Manager (netlistmgr.h): sólo lo que se usa, en el orden de su vtable -------------

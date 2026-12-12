@@ -26,6 +26,20 @@ public sealed record DeckPanel(string Id, string Name, string Where, IReadOnlyLi
 
     /// <summary>En el principal, con su columna apagada (ADR 0012, enmienda): sus apps están minimizadas.</summary>
     public bool Off { get; init; }
+
+    /// <summary>
+    /// Ventanas que no caben aquí ni siendo la única, y por qué: en «Mover…» este panel no es destino. También las
+    /// suyas que ya están y no caben (<see cref="Misfits"/>).
+    /// </summary>
+    public IReadOnlyDictionary<nint, string> NoRoom { get; init; } = new Dictionary<nint, string>();
+
+    /// <summary>Por qué no se puede mover esa app aquí, o <c>null</c> si se puede.</summary>
+    public string? WhyNot(DeckApp app) => app.Handle is { } h ? NoRoom.GetValueOrDefault(h) : null;
+
+    /// <summary>Sus apps que no caben en él y por eso no se ven bien. La del foco y las minimizadas aparte, no cuentan.</summary>
+    public IEnumerable<DeckApp> Misfits => Apps.Where(IsMisfit);
+
+    public bool IsMisfit(DeckApp app) => app.PanelId == Id && app.State == ListItemState.InPanel && WhyNot(app) is not null;
 }
 
 /// <summary>

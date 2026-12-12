@@ -36,6 +36,10 @@ small { color: var(--dim); font-size: 11px; }
 .panel h3 { margin: 4px 2px 8px; font-size: 15px; display: flex; gap: 8px; align-items: baseline; }
 .panel h3 span { color: var(--dim); font-weight: 400; font-size: 12px; text-transform: none; }
 .panel.target { border-color: var(--yellow); background: rgba(242, 193, 46, .18); }
+/* Mover…: aquí no cabe lo elegido ni estando solo. Atenuado, con el motivo encima. */
+.panel.noroom > h3, .panel.noroom > .apps { opacity: .3; }
+.panel .why { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 6px; }
+.panel .why span { background: #12161d; border: 1px solid var(--edge); border-radius: 6px; padding: 6px 12px; text-align: center; font-size: 14px; }
 .apps { display: flex; flex-wrap: wrap; gap: 6px; }
 .app { width: 104px; height: 90px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 13px; position: relative; padding: 4px; }
 .app img { width: 32px; height: 32px; }
@@ -51,6 +55,10 @@ small { color: var(--dim); font-size: 11px; }
 .app.fullable.chosen::before { content: none; }
 .tools button.pickAll { width: auto; padding: 0 14px; font-size: 14px; background: #4a3d12; color: var(--yellow); }
 .tools button.pickAll.on { background: var(--yellow); color: #000; }
+/* No cabe en su panel: ⚠ en la app y un botón en la cabecera para moverla. */
+.app .misfit { position: absolute; top: 1px; left: 6px; font-size: 15px; color: var(--yellow); }
+.app.chosen .misfit { left: 24px; }
+.tools button.fix { background: #4a3d12; color: var(--yellow); }
 .app .pin { position: absolute; top: 2px; right: 4px; font-size: 10px; }
 .bottom { display: flex; gap: 8px; min-height: 120px; }
 .free { flex: 1; }
@@ -169,6 +177,10 @@ body.locked #lockScreen { display: flex; position: fixed; inset: 0; flex-directi
 #lockScreen small { font-size: 14px; }
 /* Sin conexión con el PC: tapa todo (y la pantalla de bloqueo), para no tocar botones que no llegan. */
 #offScreen { display: none; }
+/* Corte breve: el deck se queda a la vista, atenuado y sin toques (no llegarían), con un aviso arriba. */
+#reconnect { display: none; }
+body.reconnecting #app { opacity: .5; pointer-events: none; transition: opacity .2s; }
+body.reconnecting #reconnect { display: block; position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 10; max-width: 92vw; background: #3a2f12; border: 1px solid var(--yellow); color: var(--text); border-radius: 20px; padding: 8px 16px; font-size: 14px; text-align: center; }
 body.offline #app, body.offline #lockScreen { display: none; }
 body.offline #offScreen { display: flex; position: fixed; inset: 0; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: #000; color: var(--dim); text-align: center; padding: 16px; }
 #offScreen #offIcon { font-size: 56px; }
@@ -177,11 +189,7 @@ body.offline #offScreen { display: flex; position: fixed; inset: 0; flex-directi
 #offScreen .since { font-size: 12px; opacity: .7; }
 #offScreen button { margin-top: 14px; min-height: 48px; padding: 0 22px; font-size: 16px; }
 
-/* −/+ del ancho de cada columna del principal: en una sola fila, para no empujar «Sistema» fuera de la pantalla. */
-.widths { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 6px; }
-.widths[hidden] { display: none; }
-.width { display: flex; gap: 4px; min-width: 0; }
-.width button { flex: 1; min-width: 0; min-height: 40px; height: 40px; font-size: 22px; padding: 0; }
+/* La parte del ancho de cada columna, bajo su nombre. */
 .layoutRow button { line-height: 1.15; }
 .layoutRow button small { color: inherit; opacity: .85; font-size: 11px; }
 

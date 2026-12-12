@@ -96,27 +96,6 @@ public sealed record ViewWeights(double Left, double Center, double Right)
         };
     }
 
-    /// <summary>Parte mínima de una columna de paneles y del foco al ensanchar o angostar con −/+ (del total visible).</summary>
-    public const double MinColumnShare = 0.08, MinFocusShare = 0.25;
-
-    /// <summary>
-    /// Ensancha (o angosta, con <paramref name="fraction"/> negativa) la columna de un lado a costa del foco, en
-    /// una fracción del ancho visible: los botones −/+ del deck. Ni la columna ni el foco bajan de su mínimo.
-    /// </summary>
-    /// <param name="leftOn">Si la columna izquierda se ve (cuenta en el total).</param>
-    /// <param name="rightOn">Si la derecha se ve.</param>
-    public ViewWeights Nudge(PanelSide side, double fraction, bool leftOn, bool rightOn)
-    {
-        double total = Center + (leftOn ? Left : 0) + (rightOn ? Right : 0);
-        double own = side == PanelSide.Left ? Left : Right;
-        // Si ya estaba bajo un mínimo, no se pasa más allá, pero se puede ir hacia el otro lado.
-        double lo = Math.Min(own, MinColumnShare * total);
-        double hi = Math.Max(own, own + Center - (MinFocusShare * total));
-        double next = Math.Clamp(own + (fraction * total), lo, hi);
-        double center = Center - (next - own);
-        return side == PanelSide.Left ? this with { Left = next, Center = center } : this with { Right = next, Center = center };
-    }
-
     /// <summary>Qué parte del ancho visible es la columna de ese lado, en porcentaje entero.</summary>
     public int Share(PanelSide side, bool leftOn, bool rightOn)
     {
@@ -277,6 +256,12 @@ public sealed record SceneLayoutResult(
     IReadOnlyList<WindowTarget> Targets,
     IReadOnlyList<string> Notes)
 {
+    /// <summary>Lo más ancha que puede ponerse la columna izquierda con lo que ahora necesitan el foco y la otra.</summary>
+    public int LeftRoom { get; init; }
+
+    /// <summary>Lo mismo para la columna derecha.</summary>
+    public int RightRoom { get; init; }
+
     /// <summary>
     /// Rectángulo de cada panel con ventanas, por nombre, incluida su franja de pestañas arriba. Con dos
     /// paneles en una columna, cada uno tiene su banda.

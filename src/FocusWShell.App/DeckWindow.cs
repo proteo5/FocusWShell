@@ -242,11 +242,6 @@ public sealed class DeckWindow : Window
             (Label(Strings.Deck_SecView), GridLength.Auto),
             (Buttons(arrangement.Count, arrangement), GridLength.Auto),
         };
-        if (WidthRow(state) is { } widths)
-        {
-            layout.Add((widths, GridLength.Auto));
-        }
-
         Card(Group(null, layout), GridLength.Auto);
         var system = Group(_powerOpen ? Strings.Deck_SecPower : Strings.Deck_SecSystem, [(Buttons(2, SystemButtons()), GridLength.Auto)]);
         system.Margin = new Thickness(0, 0, 0, 8); // abajo, alineada con LIBRES
@@ -574,12 +569,28 @@ public sealed class DeckWindow : Window
 
     private static string TabKey(string? display) => display ?? "";
 
-    /// <summary>Para la vista previa: «mover-elegir», «mover» (con la primera app de Trabajo elegida), «mover-varias» o «cerrar».</summary>
+    /// <summary>Para la vista previa: «mover-elegir», «mover» (con la primera app de Trabajo elegida), «mover-varias», «mover-no-cabe», «mover-mal-puesta» o «cerrar».</summary>
     internal void ShowMode(string? mode, DeckState state)
     {
         if (mode == "mover-elegir")
         {
             _moving = MoveStep.PickApp;
+        }
+
+        if (mode == "mover-mal-puesta")
+        {
+            // Lo que hace el ⚠ de la cabecera.
+            _moving = MoveStep.PickPanel;
+            _moveApps.Clear();
+            _moveApps.AddRange(state.Panels.Select(p => p.Misfits.ToList()).FirstOrDefault(m => m.Count > 0) ?? []);
+        }
+
+        if (mode == "mover-no-cabe")
+        {
+            // La primera app que algún panel no admite.
+            _moving = MoveStep.PickPanel;
+            _moveApps.Clear();
+            _moveApps.AddRange(state.Panels.SelectMany(p => p.Apps).Concat(state.Free).Where(a => state.Panels.Any(p => p.WhyNot(a) is not null)).Take(1));
         }
 
         if (mode == "mover")
@@ -1810,56 +1821,6 @@ public sealed class DeckWindow : Window
         return b;
     }
 
-    /// <summary>
-    /// −/+ del ancho de cada columna prendida, con su parte del monitor: en una pantalla grande es más fácil que
-    /// atinarle al separador. Cada toque mueve un 5 % del ancho, a costa del foco.
-    /// </summary>
-    private UniformGrid? WidthRow(DeckState state)
-    {
-        bool l = MainArrangement.LeftOn(state.View), r = MainArrangement.RightOn(state.View);
-        var sides = new List<(PanelSide Side, string Icon, string Name)>();
-        if (l)
-        {
-            sides.Add((PanelSide.Left, "◧", ColumnName(state, PanelSide.Left) ?? Strings.Deck_LeftColumn));
-        }
-
-        if (r)
-        {
-            sides.Add((PanelSide.Right, "◨", ColumnName(state, PanelSide.Right) ?? Strings.Deck_RightColumn));
-        }
-
-        if (sides.Count == 0)
-        {
-            return null;
-        }
-
-        var grid = new UniformGrid { Columns = sides.Count, Margin = new Thickness(0, 0, 0, 2) };
-        foreach (var (side, icon, name) in sides)
-        {
-            Task Nudge(double step) => Run(false, new SetProportions(state.View, state.Weights.Nudge(side, step, l, r)));
-            var row = new DockPanel { Margin = new Thickness(0, 0, 8, 8) };
-            var minus = NavButton("−", Core.Text.F(Strings.Deck_Narrower, name), () => Nudge(-0.05));
-            var plus = NavButton("+", Core.Text.F(Strings.Deck_Wider, name), () => Nudge(0.05));
-            minus.Margin = plus.Margin = new Thickness(0);
-            minus.FontSize = plus.FontSize = 20;
-            DockPanel.SetDock(minus, Dock.Left);
-            DockPanel.SetDock(plus, Dock.Right);
-            row.Children.Add(minus);
-            row.Children.Add(plus);
-            row.Children.Add(new TextBlock
-            {
-                Text = $"{icon}  {state.Weights.Share(side, l, r)} %",
-                Foreground = TextBrush,
-                FontSize = 14,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-            });
-            grid.Children.Add(row);
-        }
-
-        return grid;
-    }
-
     /// <summary>El nombre de la columna de ese lado en el principal: el de su primer panel.</summary>
     private static string? ColumnName(DeckState state, PanelSide side) =>
         state.Panels.Where(p => p.Display is null && p.Side == side).OrderBy(p => p.Slot).FirstOrDefault()?.Name;
@@ -2072,9 +2033,16 @@ public sealed class DeckWindow : Window
 
         // Al mover, los paneles donde puede ir la app elegida se ponen amarillos y todo el panel es el
         // destino: un toque en cualquier parte la lleva ahí (más fácil con el dedo que un botón).
-        bool target = _moving == MoveStep.PickPanel && _moveApps.Count > 0 && MoveFrom != panel.Id;
+        // Donde alguna de las elegidas no cabe ni estando sola, no es destino, y dice por qué.
+        bool other = _moving == MoveStep.PickPanel && _moveApps.Count > 0 && MoveFrom != panel.Id;
+        string? why = other ? WhyNot(panel) : null;
+        bool target = other && why is null;
         UIElement content = body;
-        if (target)
+        if (why is not null)
+        {
+            content = WithNoRoom(body, why, Core.Text.F(Strings.Deck_NoRoomName, panel.Name, why));
+        }
+        else if (target)
         {
             content = WithTarget(body, "⬇  " + Strings.Deck_MoveHere + Count(), Core.Text.F(Strings.Deck_MoveHereName, ChosenNames(), panel.Name), () => MoveChosenTo(panel));
         }
@@ -2191,6 +2159,35 @@ public sealed class DeckWindow : Window
         {
             await Run(false, commands);
         }
+    }
+
+    /// <summary>Por qué no se pueden mover a un panel las apps elegidas: la primera que no cabe, o <c>null</c> si caben todas.</summary>
+    private string? WhyNot(DeckPanel panel) =>
+        _moveApps.Select(a => panel.WhyNot(a) is { } why ? Core.Text.F(Strings.Deck_NoRoom, a.Name, why) : null).FirstOrDefault(w => w is not null);
+
+    /// <summary>Atenúa un panel donde no cabe lo que se mueve, con el motivo encima. No se puede tocar.</summary>
+    private static Grid WithNoRoom(UIElement content, string text, string name)
+    {
+        content.Opacity = 0.3;
+        content.IsHitTestVisible = false;
+        var label = new Border
+        {
+            Background = Background0,
+            BorderBrush = PanelEdgeBrush,
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(6),
+            Padding = new Thickness(12, 6, 12, 6),
+            Margin = new Thickness(4),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            IsHitTestVisible = false,
+            Child = new TextBlock { Text = text, Foreground = TextBrush, FontSize = 14, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center },
+        };
+        System.Windows.Automation.AutomationProperties.SetName(label.Child, name);
+        var layered = new Grid();
+        layered.Children.Add(content);
+        layered.Children.Add(label);
+        return layered;
     }
 
     /// <summary>Pone encima del contenido el velo amarillo de destino, con su texto; un toque hace <paramref name="onTap"/>.</summary>
@@ -2322,6 +2319,21 @@ public sealed class DeckWindow : Window
             });
         }
 
+        // No cabe en su panel: ⚠ en la otra esquina.
+        string? misfit = _state?.Panels.FirstOrDefault(p => p.IsMisfit(app))?.WhyNot(app);
+        if (misfit is not null)
+        {
+            content.Children.Add(new TextBlock
+            {
+                Text = "⚠",
+                FontSize = 14,
+                Foreground = TargetBrush,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(0, -3, 0, 0),
+            });
+        }
+
         var tile = new Button
         {
             // El tamaño lo pone la rejilla.
@@ -2337,9 +2349,10 @@ public sealed class DeckWindow : Window
             ToolTip = app.State == ListItemState.OtherDesktop ? Core.Text.F(Strings.Deck_OtherDesktopTip, app.Name)
                 : app.State == ListItemState.InTray ? Core.Text.F(Strings.Deck_InTrayTip, app.Name)
                 : app.State == ListItemState.Unmovable ? Core.Text.F(Strings.Deck_UnmovableTip, app.Name)
+                : misfit is not null ? Core.Text.F(Strings.Deck_NoRoom, app.Name, misfit)
                 : string.IsNullOrEmpty(app.Title) ? app.Name : $"{app.Name} · {app.Title}",
         };
-        System.Windows.Automation.AutomationProperties.SetName(tile, $"Deck: {app.Name} ({app.State})");
+        System.Windows.Automation.AutomationProperties.SetName(tile, $"Deck: {app.Name} ({app.State})" + (misfit is null ? "" : " ⚠ " + misfit));
         // Modo mover (borde = se puede tocar; amarillo = mover): primero todas las que se pueden mover; ya
         // elegida, sólo ella conserva el borde hasta que se mueve o se cancela.
         if (app.State == ListItemState.Unmovable)
@@ -2558,7 +2571,7 @@ public sealed class DeckWindow : Window
             Margin = new Thickness(0, 2, 0, 10),
             AllowDrop = true,
         };
-        bool Accepts(DragEventArgs e) => e.Data.GetData(DragFormat) is DeckApp app && app.PanelId != panel.Id;
+        bool Accepts(DragEventArgs e) => e.Data.GetData(DragFormat) is DeckApp app && app.PanelId != panel.Id && panel.WhyNot(app) is null;
         zone.DragEnter += (_, e) =>
         {
             e.Effects = Accepts(e) ? DragDropEffects.Move : DragDropEffects.None;
@@ -2577,7 +2590,7 @@ public sealed class DeckWindow : Window
         {
             zone.Background = Brushes.Transparent;
             _dragged = false;
-            if (e.Data.GetData(DragFormat) is DeckApp app && app.PanelId != panel.Id && app.Handle is { } h)
+            if (Accepts(e) && e.Data.GetData(DragFormat) is DeckApp { Handle: { } h } app)
             {
                 await Run(false, app.PanelId is null ? new Adopt(h, app.Name, panel.Id) : new SendTo(h, panel.Id));
             }
@@ -2602,6 +2615,24 @@ public sealed class DeckWindow : Window
             {
                 controls.Children.Add(all);
             }
+        }
+        else if (!InMode && panel.Misfits.ToList() is { Count: > 0 } misfits)
+        {
+            // Apps que no caben en este panel: un toque las elige para mover, y los paneles donde sí caben se encienden.
+            string reasons = string.Join(". ", misfits.Select(a => Core.Text.F(Strings.Deck_NoRoom, a.Name, panel.WhyNot(a)!)));
+            var fix = NavButton("⚠", Core.Text.F(Strings.Deck_MisfitName, panel.Name, reasons), () =>
+            {
+                _moveApps.Clear();
+                _moveApps.AddRange(misfits);
+                _moving = MoveStep.PickPanel;
+                Render();
+                return Task.CompletedTask;
+            });
+            fix.FontSize = 20;
+            fix.Background = ChosenBrush;
+            fix.Foreground = TargetBrush;
+            fix.ToolTip = reasons;
+            controls.Children.Add(fix);
         }
 
         if (cycles)
@@ -2646,7 +2677,11 @@ public sealed class DeckWindow : Window
         title.Inlines.Add(new System.Windows.Documents.Run(panel.Name.ToUpperInvariant()) { Foreground = TextBrush, FontSize = 15, FontWeight = FontWeights.SemiBold });
         // Con los monitores apilados, el monitor ya está a la izquierda de su franja: sólo el lado.
         var where = Stacked && panel.Where.IndexOf(',', StringComparison.Ordinal) is int comma and >= 0 ? panel.Where[(comma + 1)..].Trim() : panel.Where;
-        title.Inlines.Add(new System.Windows.Documents.Run($"  ·  {where}") { Foreground = DimBrush, FontSize = 13 });
+        // Al moverlas, en vez del lado se lee por qué no caben (el globo del ⚠ no se ve al tocar).
+        var chosenMisfit = _moving is null ? null : panel.Misfits.FirstOrDefault(IsChosen);
+        title.Inlines.Add(chosenMisfit is null
+            ? new System.Windows.Documents.Run($"  ·  {where}") { Foreground = DimBrush, FontSize = 13 }
+            : new System.Windows.Documents.Run($"  ·  {Core.Text.F(Strings.Deck_NoRoom, chosenMisfit.Name, panel.WhyNot(chosenMisfit)!)}") { Foreground = TargetBrush, FontSize = 13 });
         header.Children.Add(title);
         return header;
     }
@@ -2932,7 +2967,8 @@ public sealed class DeckWindow : Window
         var move = new MenuItem { Header = free ? Strings.DeckMenu_PutIn : Strings.DeckMenu_MoveTo };
         foreach (var panel in _state.Panels.Where(p => p.Id != app.PanelId))
         {
-            Item(move, panel.Name, () => Run(false, free ? new Adopt(h, app.Name, panel.Id) : new SendTo(h, panel.Id)));
+            var why = panel.WhyNot(app);
+            Item(move, why is null ? panel.Name : $"{panel.Name} ({why})", () => Run(false, free ? new Adopt(h, app.Name, panel.Id) : new SendTo(h, panel.Id)), why is null);
         }
 
         menu.Items.Add(move);
