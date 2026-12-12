@@ -4,6 +4,21 @@ All notable changes to FocusWShell. Each release has its notes in [`.github/rele
 
 Todos los cambios importantes de FocusWShell. Cada versión tiene sus notas en [`.github/release-notes/`](.github/release-notes/).
 
+## 0.9.0-alpha
+
+Apps with a large minimum size now fit better, Move… only offers panels where the app fits, and the deck on the network rides out short Wi-Fi drops. / Las apps con un tamaño mínimo grande caben mejor, Mover… sólo ofrece paneles donde la app cabe, y el deck en la red aguanta cortes breves del Wi-Fi.
+
+- FocusWShell asks each app for its real minimum size, instead of guessing it. Apps like Spotify no longer stay hidden in a panel where they fit. / FocusWShell le pregunta a cada app su tamaño mínimo real, en vez de adivinarlo. Apps como Spotify ya no se quedan ocultas en un panel donde caben.
+- A panel that needs more width also takes it from the other panel, not only from the focus. / Un panel que necesita más ancho también lo toma del otro panel, no sólo del foco.
+- Move…: panels where the app doesn't fit are dimmed and say why. An app already in one shows ⚠, with a button to move it. / Mover…: los paneles donde la app no cabe salen atenuados y dicen por qué. Una app que ya está en uno lleva ⚠, con un botón para moverla.
+- The deck on the network: a short drop only dims it, with a Reconnecting… notice, and it comes back by itself. / El deck en la red: un corte breve sólo lo atenúa, con el aviso Reconectando…, y vuelve solo.
+- An app only goes to the focus from the taskbar, Alt+Tab or task view if you just used the keyboard or the mouse. / Una app sólo va al foco desde la barra de tareas, Alt+Tab o la vista de tareas si acabas de usar el teclado o el ratón.
+- Fixed: the separator handles showed on top of a free window. / Corregido: los tiradores de los separadores se veían encima de una ventana libre.
+- Removed: the −/+ width buttons in both decks; use the handles on the screen. / Se quitaron los botones −/+ del ancho en los dos decks; usa los tiradores de la pantalla.
+- New local diagnostic file, diag.log (1 MB at most, never sent). / Nuevo archivo de diagnóstico local, diag.log (1 MB como mucho, nunca se envía).
+
+Notes / Notas: [v0.9.0-alpha](.github/release-notes/v0.9.0-alpha.md)
+
 ## 0.8.0-alpha
 
 Move several apps at once, visible handles to resize, and −/+ widths in the deck. / Mover varias apps a la vez, tiradores visibles para cambiar tamaños y anchos con −/+ en el deck.

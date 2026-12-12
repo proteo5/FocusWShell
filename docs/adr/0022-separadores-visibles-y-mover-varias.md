@@ -1,6 +1,6 @@
 # ADR 0022 — Separadores visibles, anchos con −/+ y mover varias apps
 
-- **Estado:** Aceptada (2026-12-09). Publicado en 0.8.0-alpha.
+- **Estado:** Aceptada (2026-12-09). Publicado en 0.8.0-alpha; sin −/+ y con **Mover…** sólo donde la app cabe, en 0.9.0-alpha.
 - **Fecha:** 2026-12-09
 
 ## Contexto
