@@ -538,4 +538,35 @@ Restore them now?
   <data name="Sep_TipHeight" xml:space="preserve"><value>Drag to change the height. Double-click: reset.</value></data>
   <data name="Sep_Share" xml:space="preserve"><value>{0} {1} %  ·  {2} {3} %</value></data>
   <data name="Sep_Name" xml:space="preserve"><value>Separator between {0} and {1}</value></data>
+  <data name="Bar_BackTo" xml:space="preserve"><value>Back to {0}</value></data>
+  <data name="Bar_Size" xml:space="preserve"><value>Size</value></data>
+  <data name="Bar_Close" xml:space="preserve"><value>Close {0}</value></data>
+  <data name="Bar_MoveAll" xml:space="preserve"><value>Move all to</value></data>
+  <data name="Bar_OnTop" xml:space="preserve"><value>Bars on top</value></data>
+  <data name="Bar_AtBottom" xml:space="preserve"><value>Bars at the bottom</value></data>
+  <data name="Bar_Settings" xml:space="preserve"><value>Bar settings…</value></data>
+  <data name="Bar_MoreTip" xml:space="preserve"><value>▾ or right-click: more options.</value></data>
+  <data name="Bar_PanelTip" xml:space="preserve"><value>Right-click: panel options.</value></data>
+  <data name="Bar_ViewTip" xml:space="preserve"><value>View: {0}. Click to change it, and for more panel options.</value></data>
+  <data name="Gen_Bars" xml:space="preserve"><value>Panel bars</value></data>
+  <data name="Gen_BarsHelp" xml:space="preserve"><value>Where the tabs of each panel go. When hidden, use the deck, the shortcuts or this window to manage the panels. If your taskbar hides itself, it would cover them at the bottom when it appears.</value></data>
+  <data name="Gen_BarsTop" xml:space="preserve"><value>Top</value></data>
+  <data name="Gen_BarsBottom" xml:space="preserve"><value>Bottom, next to the taskbar</value></data>
+  <data name="Gen_BarsHidden" xml:space="preserve"><value>Hidden</value></data>
+  <data name="Gen_FocusBar" xml:space="preserve"><value>Focus bar</value></data>
+  <data name="Gen_FocusBarHelp" xml:space="preserve"><value>A bar for the app in focus, with Previous, To panel, fullscreen and the side columns. It goes on top or at the bottom, like the panel bars.</value></data>
+  <data name="Nav_Bars" xml:space="preserve"><value>Bars</value></data>
+  <data name="Bars_Help" xml:space="preserve"><value>Each panel has a thin bar with one tab per app. Changes apply right away, on every monitor.</value></data>
+  <data name="Bars_Use" xml:space="preserve"><value>What you can do on a bar</value></data>
+  <data name="Bars_Click" xml:space="preserve"><value>Click an app</value></data>
+  <data name="Bars_ClickHelp" xml:space="preserve"><value>shows it in its panel, or restores it if it was minimized.</value></data>
+  <data name="Bars_Double" xml:space="preserve"><value>Double-click</value></data>
+  <data name="Bars_DoubleHelp" xml:space="preserve"><value>brings it to the focus.</value></data>
+  <data name="Bars_RightTab" xml:space="preserve"><value>▾ or right-click an app</value></data>
+  <data name="Bars_RightTabHelp" xml:space="preserve"><value>fullscreen, move to another panel, size, minimize, pin, free or close.</value></data>
+  <data name="Bars_RightBar" xml:space="preserve"><value>Right-click the rest</value></data>
+  <data name="Bars_RightBarHelp" xml:space="preserve"><value>the panel view, move all its apps, and where the bars go.</value></data>
+  <data name="Bars_View" xml:space="preserve"><value>Button on the right (▦ ▾)</value></data>
+  <data name="Bars_ViewHelp" xml:space="preserve"><value>the same as right-clicking the rest: the view (tiles, tabs or list) and the panel options.</value></data>
+  <data name="Bar_ArrowTip" xml:space="preserve"><value>More options</value></data>
 </root>

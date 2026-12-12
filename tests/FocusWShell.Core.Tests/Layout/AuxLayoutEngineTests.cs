@@ -43,8 +43,8 @@ public class AuxLayoutEngineTests
     [Fact]
     public void TopInsetAppliesToPanelsButNotToFill()
     {
-        var tiles = AuxLayoutEngine.Compute(new AuxInput("aux", Area, [Panel("Trabajo", PanelTemplate.Tiles, Win(1, "Logs"))], TopInset: 35));
-        var fill = AuxLayoutEngine.Compute(new AuxInput("aux", Area, [Panel("Trabajo", PanelTemplate.Fill, Win(1, "Logs"))], TopInset: 35));
+        var tiles = AuxLayoutEngine.Compute(new AuxInput("aux", Area, [Panel("Trabajo", PanelTemplate.Tiles, Win(1, "Logs"))], BarHeight: 35));
+        var fill = AuxLayoutEngine.Compute(new AuxInput("aux", Area, [Panel("Trabajo", PanelTemplate.Fill, Win(1, "Logs"))], BarHeight: 35));
 
         Assert.Equal(new PixelRect(3440, 35, 5360, 1020), Target(tiles, 1).Rect);
         Assert.Equal(Area, Target(fill, 1).Rect);

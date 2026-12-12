@@ -75,6 +75,7 @@ public partial class MainWindow : FluentWindow
         ThemeCombo.SelectedItem = ThemeCombo.Items.Cast<WC.ComboBoxItem>()
             .FirstOrDefault(i => (string)i.Tag == settings.Theme) ?? ThemeCombo.Items[0];
         _loadingGestures = false;
+        ShowBars();
 
         DataContext = this;
         WindowList.ItemsSource = _rows;
@@ -97,7 +98,7 @@ public partial class MainWindow : FluentWindow
 
         foreach (var (name, section) in new (string, FrameworkElement)[]
         {
-            ("Home", HomeSection), ("Windows", WindowsSection), ("Panels", PanelsSection), ("Apps", AppsSection),
+            ("Home", HomeSection), ("Windows", WindowsSection), ("Panels", PanelsSection), ("Bars", BarsSection), ("Apps", AppsSection),
             ("Shortcuts", ShortcutsSection), ("Scenes", ScenesSection), ("Activity", ActivitySection), ("DeckWeb", DeckWebSection), ("Excluded", ExcludedSection), ("General", GeneralSection),
         })
         {
@@ -622,6 +623,29 @@ public partial class MainWindow : FluentWindow
         if (!_loadingGestures)
         {
             ((App)Application.Current).SetKeepAwakeFromMain(AwakeSwitch.IsChecked == true);
+        }
+    }
+
+    /// <summary>Pone los ajustes de las barras como están: también se cambian desde el menú de una barra.</summary>
+    internal void ShowBars()
+    {
+        bool loading = _loadingGestures;
+        _loadingGestures = true;
+        BarsCombo.SelectedItem = BarsCombo.Items.Cast<WC.ComboBoxItem>().First(i => (string)i.Tag == _settings.Bars.ToString());
+        FocusBarSwitch.IsChecked = _settings.FocusBar;
+        FocusBarSwitch.IsEnabled = _settings.Bars != BarPosition.Hidden;
+        _loadingGestures = loading;
+    }
+
+    /// <summary>Va a una sección (por su etiqueta).</summary>
+    internal void ShowSection(string tag) =>
+        Nav.SelectedItem = Nav.Items.OfType<WC.ListBoxItem>().First(i => (string)i.Tag == tag);
+
+    private void Bars_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_loadingGestures && BarsCombo.SelectedItem is WC.ComboBoxItem { Tag: string tag })
+        {
+            ((App)Application.Current).SetBars(Enum.Parse<BarPosition>(tag), FocusBarSwitch.IsChecked == true);
         }
     }
 

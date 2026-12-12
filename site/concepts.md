@@ -69,20 +69,25 @@ The same handles split the width between the two columns of another monitor, and
 
 ## Panel presentations
 
-Each panel shows its apps in one of these ways. Change it in the panel header in the deck.
+Each panel shows its apps in one of these ways. Change it with the button at the right end of the panel's bar, or in the panel header in the deck.
 
-- **▦ Tiles:** every app visible, side by side. Apps that do not fit go to rows you scroll from the panel strip.
-- **⧉ Tabs:** one app at a time, the others behind it. Switch with the strip or with ◀ ▶ in the deck.
+- **▦ Tiles:** every app visible, side by side. Apps that do not fit go to rows you scroll from the panel's bar.
+- **⧉ Tabs:** one app at a time, the others behind it. Switch with the bar or with ◀ ▶ in the deck.
 - **☰ List:** a list with thumbnails, like File Explorer. It also lists the closed apps pinned to that panel.
 - **⛶ Fullscreen:** on monitors other than the main one, the panel's app fills the monitor.
 
-## Strips
+## Panel bars
 
-Above each panel there is a thin **strip** with one tab per app:
+Each panel has a thin **bar** with one tab per app:
 
 - **Click:** shows it in the panel (or restores it if it was minimized).
 - **Double-click:** brings it to the focus.
-- **Right-click:** everything else.
+- **▾ on a tab** (or right-click it): fullscreen, move to another panel, size, minimize, pin, free or close the app. The arrow is always there on the app you see; on the others, it appears when the mouse is over them.
+- **The button at the right end** (or right-click the rest of the bar): the presentation, move all its apps to another panel, and the bar settings.
+
+In **Bars → Panel bars**, in the main window, you choose where they go: on **top**, at the **bottom** (next to the taskbar; the windows then reach the top of the screen) or **hidden**, if you do everything from the deck.
+
+The app in focus can have its own bar too: turn on **Bars → Focus bar**. It shows the app and the panel it comes from, with **Previous**, **To panel**, fullscreen, and a button for each side column.
 
 ## Several monitors
 

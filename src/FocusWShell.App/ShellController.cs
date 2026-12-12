@@ -136,6 +136,56 @@ public sealed class ShellController : IDisposable
         }
     }
 
+    /// <summary>Dónde van las barras (ADR 0023).</summary>
+    public BarPosition Bars { get; private set; }
+
+    /// <summary>Si el foco tiene su barra. Sin barras en los paneles, tampoco se ve.</summary>
+    public bool FocusBarOn { get; private set; }
+
+    /// <summary>Cambia las barras y, salvo al arrancar (aún no hay nada colocado), recoloca las ventanas.</summary>
+    public ControllerResult SetBars(BarPosition position, bool focusBar, bool apply = true)
+    {
+        lock (_gate)
+        {
+            Bars = position;
+            FocusBarOn = focusBar;
+            _roomScene = null;
+            return apply ? RunLocked([], forceLayout: true) : new ControllerResult([], [], null);
+        }
+    }
+
+    /// <summary>La barra del foco, según el último layout, o <c>null</c> si no se ve.</summary>
+    public FocusBarView? FocusBar()
+    {
+        lock (_gate)
+        {
+            if (_lastReport?.Layout.Principal is not { FocusBar.IsEmpty: false } principal
+                || _workspace.Windows.Count == 0
+                || _workspace.Composition.Fullscreen is { Display: null }
+                || IsPaused(principal.FocusBar))
+            {
+                return null;
+            }
+
+            // La del foco en otro escritorio no está aquí: aquí el foco se ve vacío (ADR 0016).
+            var focused = _workspace.Focused is { } f && !_elsewhere.ContainsKey(f.Handle) ? f : null;
+            var app = focused is not null && _snapshots.TryGetValue(focused.Handle, out var s) ? _catalog.Find(MinSizeCatalog.KeyFor(s)) : null;
+            string Column(PanelSide side, string fallback) =>
+                _workspace.Panels.Where(p => p.Display is null && p.Side == side).OrderBy(p => p.Slot).FirstOrDefault()?.Name ?? fallback;
+            return new FocusBarView(
+                principal.FocusBar, _lastPrincipalDpi, focused?.Handle, app?.Name ?? focused?.Label ?? "",
+                focused is null ? "" : _workspace.EffectivePanel(focused).Name, app)
+            {
+                AtBottom = principal.BarAtBottom,
+                HasPrevious = _workspace.CenterHistory.Any(h => h != focused?.Handle && _workspace.IsManaged(h) && !_elsewhere.ContainsKey(h)),
+                View = MainArrangement.Effective(_workspace.View, _ultrawide),
+                Ultrawide = _ultrawide,
+                LeftName = Column(PanelSide.Left, Strings.Deck_LeftColumn),
+                RightName = Column(PanelSide.Right, Strings.Deck_RightColumn),
+            };
+        }
+    }
+
     /// <summary>Las ventanas que el layout coloca (gestionadas y no sacadas del layout): las demás son libres.</summary>
     public IReadOnlySet<nint> LaidOutHandles()
     {
@@ -590,16 +640,16 @@ public sealed class ShellController : IDisposable
             return null;
         }
 
-        var (bands, strip) = panel.Display is { } display && report.Layout.Aux.FirstOrDefault(a => string.Equals(a.Display, display, StringComparison.OrdinalIgnoreCase)) is { } aux
-            ? (aux.Bands, aux.StripHeight)
-            : (report.Layout.Principal.Bands, report.Layout.Principal.StripHeight);
+        var (bands, strip, atBottom) = panel.Display is { } display && report.Layout.Aux.FirstOrDefault(a => string.Equals(a.Display, display, StringComparison.OrdinalIgnoreCase)) is { } aux
+            ? (aux.Bands, aux.StripHeight, aux.BarAtBottom)
+            : (report.Layout.Principal.Bands, report.Layout.Principal.StripHeight, report.Layout.Principal.BarAtBottom);
         if (!bands.TryGetValue(panel.Id, out var own) || !bands.TryGetValue(other.Id, out var theirs))
         {
             return null; // el otro panel está vacío: no hay separador
         }
 
         var (upperPanel, upperBand, lowerPanel, lowerBand) = own.Top < theirs.Top ? (panel, own, other, theirs) : (other, theirs, panel, own);
-        return StackSeparator.Detect(before, after, upperBand, lowerBand, strip) is { } heights
+        return StackSeparator.Detect(before, after, upperBand, lowerBand, strip, barAtBottom: atBottom) is { } heights
             ? new SplitColumn(upperPanel.Id, heights.Upper, lowerPanel.Id, heights.Lower)
             : null;
     }
@@ -2411,7 +2461,9 @@ public sealed class ShellController : IDisposable
             WorkWeight = rightWeight,
             ContextTemplate = c.ContextTemplate,
             WorkTemplate = c.WorkTemplate,
-            PanelTopInset = StripHeight,
+            BarHeight = Bars == BarPosition.Hidden ? 0 : StripHeight,
+            BarAtBottom = Bars == BarPosition.Bottom,
+            FocusBarHeight = FocusBarOn && Bars != BarPosition.Hidden ? StripHeight : 0,
         };
         return new SceneApplier(principal, assignment, options, MinSizes);
     }

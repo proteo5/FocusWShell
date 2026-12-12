@@ -21,7 +21,7 @@ public class StackedPanelsTests
             55,
             Win(9, "IDE"),
             new PanelInput("trabajo", PanelSide.Right, 27, PanelTemplate.Tiles, work ?? []),
-            PanelTopInset: Inset)
+            BarHeight: Inset)
         {
             LeftLower = new PanelInput("notas", PanelSide.Left, 18, PanelTemplate.Tiles, lower) { Title = "Notas", Slot = PanelSlot.Lower },
         });
@@ -98,7 +98,7 @@ public class StackedPanelsTests
             new PanelInput("grafana", PanelSide.Left, 1, PanelTemplate.Tiles, [Win(1, "Grafana")]),
             new PanelInput("logs", PanelSide.Left, 1, PanelTemplate.Tiles, [Win(2, "Logs")]) { Slot = PanelSlot.Lower },
             new PanelInput("chat", PanelSide.Right, 1, PanelTemplate.Tiles, [Win(3, "Chat")]),
-        ], TopInset: Inset));
+        ], BarHeight: Inset));
 
         Assert.Equal(new PixelRect(3440, 0, 4400, 510), r.Bands["grafana"]);
         Assert.Equal(new PixelRect(3440, 510, 4400, 1020), r.Bands["logs"]);
@@ -152,7 +152,7 @@ public class StackedPanelsTests
             55,
             null,
             new PanelInput("trabajo", PanelSide.Right, 27, PanelTemplate.Tiles, []),
-            PanelTopInset: Inset)
+            BarHeight: Inset)
         {
             LeftLower = new PanelInput("notas", PanelSide.Left, 18, PanelTemplate.Tiles, [Win(2, "OneNote")]) { Slot = PanelSlot.Lower, Height = 492 },
         });
@@ -170,7 +170,7 @@ public class StackedPanelsTests
             55,
             null,
             new PanelInput("trabajo", PanelSide.Right, 27, PanelTemplate.Tiles, []),
-            PanelTopInset: Inset)
+            BarHeight: Inset)
         {
             LeftLower = new PanelInput("notas", PanelSide.Left, 18, PanelTemplate.Tiles, [Win(2, "Paint", minH: 600)]) { Title = "Notas", Slot = PanelSlot.Lower, Height = 292 },
         });

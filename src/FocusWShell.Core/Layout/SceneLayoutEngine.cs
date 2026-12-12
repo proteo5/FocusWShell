@@ -32,8 +32,9 @@ public static class SceneLayoutEngine
         int gap = input.Gap;
         var excluded = new List<WindowTarget>();
 
-        // Los paneles empiezan bajo su tira de pestañas; el Centro ocupa toda la altura.
-        int inset = Math.Clamp(input.PanelTopInset, 0, area.Height / 2);
+        // Cada panel deja una franja para su barra; el Centro ocupa toda la altura, salvo que tenga la suya.
+        int inset = Math.Clamp(input.BarHeight, 0, area.Height / 2);
+        int focusInset = Math.Clamp(input.FocusBarHeight, 0, area.Height / 2);
 
         // 0. Disposición (ADR 0012, enmienda): una columna apagada no ocupa sitio y sus ventanas se minimizan,
         //    como las ocultas de una pila. Las disposiciones con columnas apagadas se calculan como la de foco
@@ -66,8 +67,8 @@ public static class SceneLayoutEngine
 
         // 1. Paneles de cada columna (hasta dos, uno encima del otro) y su template efectivo según el
         //    alto que les toca.
-        var left = PanelColumn.Build(Shown(input.Left, input.LeftLower, hideLeft), area.Top, area.Bottom, inset, gap, notes, excluded);
-        var right = PanelColumn.Build(Shown(input.Right, input.RightLower, hideRight), area.Top, area.Bottom, inset, gap, notes, excluded);
+        var left = PanelColumn.Build(Shown(input.Left, input.LeftLower, hideLeft), area.Top, area.Bottom, inset, gap, notes, excluded, input.BarAtBottom);
+        var right = PanelColumn.Build(Shown(input.Right, input.RightLower, hideRight), area.Top, area.Bottom, inset, gap, notes, excluded, input.BarAtBottom);
 
         // 2. Anchos ideales según los pesos, en el orden de la vista; las columnas apagadas, a cero.
         var order = focus switch
@@ -160,15 +161,16 @@ public static class SceneLayoutEngine
         var rects = new Dictionary<char, PixelRect>();
         foreach (var column in order)
         {
-            int top = column == 'C' ? area.Top : area.Top + inset;
+            PixelRect Span(int from, int to) =>
+                PanelBar.Rest(new PixelRect(from, area.Top, to, area.Bottom), column == 'C' ? focusInset : inset, input.BarAtBottom);
             if (!Visible(column))
             {
-                rects[column] = new PixelRect(x0, top, x0, area.Bottom);
+                rects[column] = Span(x0, x0);
                 continue;
             }
 
             int width = column switch { 'L' => wl, 'R' => wr, _ => wc };
-            var rect = new PixelRect(x0, top, column == lastVisible ? area.Right : x0 + width, area.Bottom);
+            var rect = Span(x0, column == lastVisible ? area.Right : x0 + width);
             rects[column] = rect;
             x0 = rect.Right + gap;
         }
@@ -221,6 +223,8 @@ public static class SceneLayoutEngine
             RightRoom = maxRight,
             Bands = bands,
             StripHeight = inset,
+            BarAtBottom = input.BarAtBottom,
+            FocusBar = focusInset > 0 ? PanelBar.Of(centerCol with { Top = area.Top, Bottom = area.Bottom }, focusInset, input.BarAtBottom) : default,
             Pages = pages,
             Lists = grid.Lists,
         };

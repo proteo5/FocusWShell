@@ -16,7 +16,7 @@ public class ListPanelTests
     public void WindowsGoBehindTheListInItsArea()
     {
         var r = AuxLayoutEngine.Compute(new AuxInput("aux", Aux,
-            [new PanelInput("monitoreo", PanelSide.Left, 1, PanelTemplate.List, [Win(1), Win(2)])], TopInset: 35));
+            [new PanelInput("monitoreo", PanelSide.Left, 1, PanelTemplate.List, [Win(1), Win(2)])], BarHeight: 35));
 
         var area = new PixelRect(3440, 35, 5360, 1020);
         Assert.Equal(area, r.Lists["monitoreo"]);
@@ -60,7 +60,7 @@ public class ListPanelTests
     {
         var aux = AuxLayoutEngine.Compute(new AuxInput("aux", Aux,
             [new PanelInput("lanzador", PanelSide.Left, 1, PanelTemplate.List, []), new PanelInput("trabajo", PanelSide.Right, 1, PanelTemplate.Tiles, [Win(1)])],
-            TopInset: 35));
+            BarHeight: 35));
         var principal = SceneLayoutEngine.Compute(new SceneInput(
             new PixelRect(0, 0, 3440, 1392),
             new PanelInput("contexto", PanelSide.Left, 18, PanelTemplate.List, []),

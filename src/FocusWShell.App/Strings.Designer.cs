@@ -186,6 +186,75 @@ public static class Strings
     /// <summary>— libre</summary>
     public static string Assign_Free => ResourceManager.GetString("Assign_Free", Culture)!;
 
+    /// <summary>Más opciones</summary>
+    public static string Bar_ArrowTip => ResourceManager.GetString("Bar_ArrowTip", Culture)!;
+
+    /// <summary>Barras abajo</summary>
+    public static string Bar_AtBottom => ResourceManager.GetString("Bar_AtBottom", Culture)!;
+
+    /// <summary>Devolver a {0}</summary>
+    public static string Bar_BackTo => ResourceManager.GetString("Bar_BackTo", Culture)!;
+
+    /// <summary>Cerrar {0}</summary>
+    public static string Bar_Close => ResourceManager.GetString("Bar_Close", Culture)!;
+
+    /// <summary>▾ o clic derecho: más opciones.</summary>
+    public static string Bar_MoreTip => ResourceManager.GetString("Bar_MoreTip", Culture)!;
+
+    /// <summary>Mover todas a</summary>
+    public static string Bar_MoveAll => ResourceManager.GetString("Bar_MoveAll", Culture)!;
+
+    /// <summary>Barras arriba</summary>
+    public static string Bar_OnTop => ResourceManager.GetString("Bar_OnTop", Culture)!;
+
+    /// <summary>Clic derecho: opciones del panel.</summary>
+    public static string Bar_PanelTip => ResourceManager.GetString("Bar_PanelTip", Culture)!;
+
+    /// <summary>Ajustes de las barras…</summary>
+    public static string Bar_Settings => ResourceManager.GetString("Bar_Settings", Culture)!;
+
+    /// <summary>Tamaño</summary>
+    public static string Bar_Size => ResourceManager.GetString("Bar_Size", Culture)!;
+
+    /// <summary>Vista: {0}. Clic: cambiarla y más opciones del panel.</summary>
+    public static string Bar_ViewTip => ResourceManager.GetString("Bar_ViewTip", Culture)!;
+
+    /// <summary>Clic en una app</summary>
+    public static string Bars_Click => ResourceManager.GetString("Bars_Click", Culture)!;
+
+    /// <summary>la muestra en su panel, o la restaura si estaba minimizada.</summary>
+    public static string Bars_ClickHelp => ResourceManager.GetString("Bars_ClickHelp", Culture)!;
+
+    /// <summary>Doble clic</summary>
+    public static string Bars_Double => ResourceManager.GetString("Bars_Double", Culture)!;
+
+    /// <summary>la lleva al foco.</summary>
+    public static string Bars_DoubleHelp => ResourceManager.GetString("Bars_DoubleHelp", Culture)!;
+
+    /// <summary>Cada panel tiene una barra fina con una pestaña por app. Los cambios se aplican </summary>
+    public static string Bars_Help => ResourceManager.GetString("Bars_Help", Culture)!;
+
+    /// <summary>Clic derecho en el resto</summary>
+    public static string Bars_RightBar => ResourceManager.GetString("Bars_RightBar", Culture)!;
+
+    /// <summary>la vista del panel, mover todas sus apps y la posición de las barras.</summary>
+    public static string Bars_RightBarHelp => ResourceManager.GetString("Bars_RightBarHelp", Culture)!;
+
+    /// <summary>▾ o clic derecho en una app</summary>
+    public static string Bars_RightTab => ResourceManager.GetString("Bars_RightTab", Culture)!;
+
+    /// <summary>pantalla completa, mover a otro panel, tamaño, minimizar, anclar, liberar o cerr</summary>
+    public static string Bars_RightTabHelp => ResourceManager.GetString("Bars_RightTabHelp", Culture)!;
+
+    /// <summary>Qué puedes hacer en una barra</summary>
+    public static string Bars_Use => ResourceManager.GetString("Bars_Use", Culture)!;
+
+    /// <summary>Botón de la derecha (▦ ▾)</summary>
+    public static string Bars_View => ResourceManager.GetString("Bars_View", Culture)!;
+
+    /// <summary>lo mismo que el clic derecho en el resto: la vista (tiles, pestañas o lista) y l</summary>
+    public static string Bars_ViewHelp => ResourceManager.GetString("Bars_ViewHelp", Culture)!;
+
     /// <summary>{0} · izquierda</summary>
     public static string Col_AuxLeft => ResourceManager.GetString("Col_AuxLeft", Culture)!;
 
@@ -645,11 +714,32 @@ public static class Strings
     /// <summary>Evita que la pantalla se apague y que el equipo se suspenda.</summary>
     public static string Gen_AwakeHelp => ResourceManager.GetString("Gen_AwakeHelp", Culture)!;
 
+    /// <summary>Barras de los paneles</summary>
+    public static string Gen_Bars => ResourceManager.GetString("Gen_Bars", Culture)!;
+
+    /// <summary>Abajo, junto a la barra de tareas</summary>
+    public static string Gen_BarsBottom => ResourceManager.GetString("Gen_BarsBottom", Culture)!;
+
+    /// <summary>Dónde van las pestañas de cada panel. Ocultas, los paneles se manejan desde el d</summary>
+    public static string Gen_BarsHelp => ResourceManager.GetString("Gen_BarsHelp", Culture)!;
+
+    /// <summary>Ocultas</summary>
+    public static string Gen_BarsHidden => ResourceManager.GetString("Gen_BarsHidden", Culture)!;
+
+    /// <summary>Arriba</summary>
+    public static string Gen_BarsTop => ResourceManager.GetString("Gen_BarsTop", Culture)!;
+
     /// <summary>Deck: todos los monitores a la vez</summary>
     public static string Gen_DeckStacked => ResourceManager.GetString("Gen_DeckStacked", Culture)!;
 
     /// <summary>Los paneles de cada monitor, uno arriba del otro, sin pestañas. Apágalo para vol</summary>
     public static string Gen_DeckStackedHelp => ResourceManager.GetString("Gen_DeckStackedHelp", Culture)!;
+
+    /// <summary>Barra del foco</summary>
+    public static string Gen_FocusBar => ResourceManager.GetString("Gen_FocusBar", Culture)!;
+
+    /// <summary>Una barra para la app del foco, con Anterior, Al panel, pantalla completa y las </summary>
+    public static string Gen_FocusBarHelp => ResourceManager.GetString("Gen_FocusBarHelp", Culture)!;
 
     /// <summary>Idioma</summary>
     public static string Gen_Language => ResourceManager.GetString("Gen_Language", Culture)!;
@@ -1109,6 +1199,9 @@ public static class Strings
 
     /// <summary>Apps</summary>
     public static string Nav_Apps => ResourceManager.GetString("Nav_Apps", Culture)!;
+
+    /// <summary>Barras</summary>
+    public static string Nav_Bars => ResourceManager.GetString("Nav_Bars", Culture)!;
 
     /// <summary>Deck en la red</summary>
     public static string Nav_DeckWeb => ResourceManager.GetString("Nav_DeckWeb", Culture)!;

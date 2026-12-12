@@ -16,7 +16,7 @@ FocusWShell knows about Windows virtual desktops only partly:
 
 - It **never opens a second copy** of an app that is on another desktop: it takes you to it instead.
 - In the deck, apps on another desktop are dimmed with **⧉**.
-- But there is still **one focus for all desktops**, and the panel strips may show tabs from another desktop.
+- But there is still **one focus for all desktops**, and the panel bars may show tabs from another desktop.
 
 Full support (a focus and apps per desktop, and desktop tabs in the deck) is planned. Until then, it works best on a single desktop.
 

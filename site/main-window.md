@@ -47,6 +47,15 @@ Create, rename, move and delete panels. Each one has a place (monitor, left or r
 - **Move:** choose another place. A place that is taken shows the panel that has it, in brackets.
 - **Delete:** its windows become free and stay where they are.
 
+## Bars
+
+![The main window, Bars]({{ '/assets/img/en/main-bars.png' | relative_url }})
+
+- **Panel bars:** on top, at the bottom (next to the taskbar) or hidden.
+- **Focus bar:** a bar for the app in focus. Off by default.
+
+They apply right away, on every monitor. You also get here from a bar: right-click it and choose **Bar settings…**. What the bars do is in [Panel bars]({{ '/concepts/' | relative_url }}#panel-bars).
+
 ## Apps
 
 Every app FocusWShell has seen, with its icon. Rename how it is shown, open it in a panel, hide it from the deck or forget it.

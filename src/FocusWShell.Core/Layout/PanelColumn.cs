@@ -11,21 +11,23 @@ internal sealed record GridOptions(int MinCellWidth, int MinRowHeight)
 
 /// <summary>
 /// Una columna de paneles (ADR 0011): uno, o dos uno encima del otro. Los paneles sin ventanas no ocupan
-/// sitio; con dos, se reparten el alto a partes iguales y cada uno lleva su franja de pestañas arriba.
+/// sitio; con dos, se reparten el alto a partes iguales y cada uno lleva su barra, arriba o abajo (ADR 0023).
 /// Ningún panel invade al otro: la ventana que no cabe en el alto de su banda sale del layout.
 /// </summary>
 internal sealed class PanelColumn
 {
     private readonly List<Band> _bands;
     private readonly int _inset;
+    private readonly bool _barAtBottom;
 
     /// <summary>Un panel de la columna, ya resuelto, y su banda vertical (incluida su franja).</summary>
     private sealed record Band(SceneLayoutEngine.ResolvedPanel Resolved, int Top, int Bottom);
 
-    private PanelColumn(List<Band> bands, int inset, double weight)
+    private PanelColumn(List<Band> bands, int inset, bool barAtBottom, double weight)
     {
         _bands = bands;
         _inset = inset;
+        _barAtBottom = barAtBottom;
         Weight = weight;
     }
 
@@ -47,7 +49,7 @@ internal sealed class PanelColumn
     /// <param name="panels">Paneles de la columna; se ordenan por <see cref="PanelInput.Slot"/>.</param>
     /// <param name="excluded">Donde van las ventanas que salen del layout por no caber en alto.</param>
     public static PanelColumn Build(
-        IReadOnlyList<PanelInput> panels, int top, int bottom, int inset, int gap, List<string> notes, List<WindowTarget> excluded)
+        IReadOnlyList<PanelInput> panels, int top, int bottom, int inset, int gap, List<string> notes, List<WindowTarget> excluded, bool barAtBottom = false)
     {
         double weight = panels.Count > 0 ? panels[0].Weight : 1;
         // Un panel en lista ocupa su sitio aunque no tenga ventanas: hace de lanzador de sus apps (ADR 0015).
@@ -55,7 +57,7 @@ internal sealed class PanelColumn
         var bands = new List<Band>();
         if (active.Count == 0)
         {
-            return new PanelColumn(bands, inset, weight);
+            return new PanelColumn(bands, inset, barAtBottom, weight);
         }
 
         // Cada panel, su parte del alto; nunca menos que su franja más un mínimo para sus ventanas.
@@ -99,7 +101,7 @@ internal sealed class PanelColumn
             bands.Add(new Band(SceneLayoutEngine.Resolve(panel, height, gap, notes), spans[i].Top, spans[i].Bottom));
         }
 
-        return new PanelColumn(bands, inset, weight);
+        return new PanelColumn(bands, inset, barAtBottom, weight);
     }
 
     /// <summary>Saca del layout las ventanas más anchas que <paramref name="maxWidth"/> y vuelve a resolver sus paneles.</summary>
@@ -135,7 +137,7 @@ internal sealed class PanelColumn
     /// Borde del monitor que toca la columna, si toca alguno: una ventana más ancha que su celda se ancla a
     /// él. <c>null</c> (auxiliares, panel de en medio): ninguna desborda.
     /// </param>
-    /// <param name="areas">Área de ventanas de cada panel (bajo su franja), por nombre.</param>
+    /// <param name="areas">Área de ventanas de cada panel (sin su franja), por nombre.</param>
     /// <param name="bands">Banda de cada panel, incluida su franja, por nombre.</param>
     public void Place(
         int left,
@@ -155,7 +157,7 @@ internal sealed class PanelColumn
             var panel = resolved.Panel;
             if (resolved.Template == PanelTemplate.List)
             {
-                var listArea = new PixelRect(left, band.Top + _inset, right, band.Bottom);
+                var listArea = PanelBar.Rest(new PixelRect(left, band.Top, right, band.Bottom), _inset, _barAtBottom);
                 areas[panel.Name] = listArea;
                 bands[panel.Name] = new PixelRect(left, band.Top, right, band.Bottom);
                 grid.Lists[panel.Name] = listArea;
@@ -165,7 +167,7 @@ internal sealed class PanelColumn
 
             if (resolved.Template == PanelTemplate.Tiles && resolved.Visible.Count > 0)
             {
-                var windowArea = new PixelRect(left, band.Top + _inset, right, band.Bottom);
+                var windowArea = PanelBar.Rest(new PixelRect(left, band.Top, right, band.Bottom), _inset, _barAtBottom);
                 areas[panel.Name] = windowArea;
                 bands[panel.Name] = new PixelRect(left, band.Top, right, band.Bottom);
                 PlaceGrid(panel, resolved.Visible, windowArea, outerEdge, gap, grid, targets, notes, pages);
@@ -174,7 +176,7 @@ internal sealed class PanelColumn
 
             if (resolved.Visible.Count > 0)
             {
-                var windowArea = new PixelRect(left, band.Top + _inset, right, band.Bottom);
+                var windowArea = PanelBar.Rest(new PixelRect(left, band.Top, right, band.Bottom), _inset, _barAtBottom);
                 areas[panel.Name] = windowArea;
                 bands[panel.Name] = new PixelRect(left, band.Top, right, band.Bottom);
                 var rows = SceneLayoutEngine.DistributeRows(windowArea, resolved.Visible.Select(w => w.MinSize?.Height ?? 0).ToList(), gap);

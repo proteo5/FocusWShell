@@ -3,9 +3,12 @@
 namespace FocusWShell.Core.Layout;
 
 /// <summary>Paneles de un monitor auxiliar, de izquierda a derecha.</summary>
-/// <param name="TopInset">Franja reservada arriba de cada panel para su tira de pestañas (no en Fill).</param>
-public sealed record AuxInput(string Display, PixelRect WorkArea, IReadOnlyList<PanelInput> Panels, int Gap = 0, int TopInset = 0)
+/// <param name="BarHeight">Franja reservada en cada panel para su barra (no en Fill); 0, sin barras.</param>
+public sealed record AuxInput(string Display, PixelRect WorkArea, IReadOnlyList<PanelInput> Panels, int Gap = 0, int BarHeight = 0)
 {
+    /// <summary>Las barras, abajo de cada panel en vez de arriba (ADR 0023).</summary>
+    public bool BarAtBottom { get; init; }
+
     /// <summary>Ancho mínimo de una columna de tiles; 0 = una sola columna.</summary>
     public int MinCellWidth { get; init; }
 
@@ -38,10 +41,13 @@ public sealed record AuxLayoutResult(
     /// <summary>Alto de la franja de pestañas de cada banda.</summary>
     public int StripHeight { get; init; }
 
+    /// <summary>Si esa franja está abajo de la banda.</summary>
+    public bool BarAtBottom { get; init; }
+
     /// <summary>Filas de los paneles en tiles que no caben enteros, por nombre.</summary>
     public IReadOnlyDictionary<string, TilePages> Pages { get; init; } = new Dictionary<string, TilePages>();
 
-    /// <summary>Área (bajo su franja) de cada panel en lista: ahí va la ventana de la lista.</summary>
+    /// <summary>Área (sin su franja) de cada panel en lista: ahí va la ventana de la lista.</summary>
     public IReadOnlyDictionary<string, PixelRect> Lists { get; init; } = new Dictionary<string, PixelRect>();
 }
 
@@ -78,8 +84,8 @@ public static class AuxLayoutEngine
         if (panels.FirstOrDefault(p => p.Template == PanelTemplate.Fill) is { } fill)
         {
             var main = fill.Windows[0];
-            int fillInset = input.NoMaximize ? Math.Clamp(input.TopInset, 0, area.Height / 2) : 0;
-            var fillArea = area with { Top = area.Top + fillInset };
+            int fillInset = input.NoMaximize ? Math.Clamp(input.BarHeight, 0, area.Height / 2) : 0;
+            var fillArea = PanelBar.Rest(area, fillInset, input.BarAtBottom);
             targets.Add(input.NoMaximize
                 ? new WindowTarget(main.Handle, main.Label, fill.Name, TargetKind.Visible, fillArea)
                 : new WindowTarget(main.Handle, main.Label, fill.Name, TargetKind.Maximized, area));
@@ -108,15 +114,16 @@ public static class AuxLayoutEngine
             {
                 Bands = input.NoMaximize ? new Dictionary<string, PixelRect> { [fill.Name] = area } : new Dictionary<string, PixelRect>(),
                 StripHeight = fillInset,
+                BarAtBottom = input.BarAtBottom,
             };
         }
 
         // 2. Columnas por lado (de izquierda a derecha); en cada una, hasta dos paneles apilados con su
         //    template efectivo según el alto que les toca (tiles que no caben pasan a pila).
-        int inset = Math.Clamp(input.TopInset, 0, area.Height / 2);
+        int inset = Math.Clamp(input.BarHeight, 0, area.Height / 2);
         var cols = panels
             .GroupBy(p => p.Side)
-            .Select(g => PanelColumn.Build([.. g], area.Top, area.Bottom, inset, gap, notes, targets))
+            .Select(g => PanelColumn.Build([.. g], area.Top, area.Bottom, inset, gap, notes, targets, input.BarAtBottom))
             .ToList();
 
         // 3. Ventanas que no caben ni dejando a las demás columnas en su mínimo.
@@ -185,6 +192,7 @@ public static class AuxLayoutEngine
         {
             Bands = bands,
             StripHeight = inset,
+            BarAtBottom = input.BarAtBottom,
             Pages = pages,
             Lists = grid.Lists,
         };

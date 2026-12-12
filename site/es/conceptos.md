@@ -69,20 +69,25 @@ Los mismos tiradores reparten el ancho entre las dos columnas de otro monitor, y
 
 ## Presentaciones de un panel
 
-Cada panel muestra sus apps de una de estas formas. Se cambia en la cabecera del panel, en el deck.
+Cada panel muestra sus apps de una de estas formas. Se cambia con el botón del extremo derecho de la barra del panel, o en la cabecera del panel, en el deck.
 
-- **▦ Tiles:** todas las apps a la vista, una junto a otra. Las que no caben pasan a filas que se recorren desde la tira del panel.
-- **⧉ Pestañas:** una app a la vez, las demás detrás. Se cambia con la tira o con ◀ ▶ en el deck.
+- **▦ Tiles:** todas las apps a la vista, una junto a otra. Las que no caben pasan a filas que se recorren desde la barra del panel.
+- **⧉ Pestañas:** una app a la vez, las demás detrás. Se cambia con la barra o con ◀ ▶ en el deck.
 - **☰ Lista:** una lista con miniaturas, como el Explorador. También muestra las apps cerradas ancladas a ese panel.
 - **⛶ Pantalla completa:** en los monitores que no son el principal, la app del panel ocupa el monitor.
 
-## Tiras
+## Barras de los paneles
 
-Encima de cada panel hay una **tira** fina con una pestaña por app:
+Cada panel tiene una **barra** fina con una pestaña por app:
 
 - **Clic:** la muestra en el panel (o la restaura si estaba minimizada).
 - **Doble clic:** la lleva al foco.
-- **Clic derecho:** todo lo demás.
+- **▾ en una pestaña** (o clic derecho): pantalla completa, mover a otro panel, tamaño, minimizar, anclar, liberar o cerrar la app. La flecha está siempre en la app que se ve; en las demás, aparece al pasar el ratón.
+- **El botón del extremo derecho** (o clic derecho en el resto de la barra): la presentación, mover todas sus apps a otro panel y los ajustes de las barras.
+
+En **Barras → Barras de los paneles**, en la ventana principal, eliges dónde van: **arriba**, **abajo** (junto a la barra de tareas; las ventanas llegan entonces al borde superior de la pantalla) u **ocultas**, si lo haces todo desde el deck.
+
+La app del foco también puede tener su barra: prende **Barras → Barra del foco**. Muestra la app y el panel del que viene, con **Anterior**, **Al panel**, pantalla completa y un botón para cada columna de los lados.
 
 ## Varios monitores
 

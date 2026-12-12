@@ -35,7 +35,7 @@ public class DeckDockTests
         var r = AuxLayoutEngine.Compute(new AuxInput("tablet", rest!.Value,
         [
             new PanelInput("musica", PanelSide.Left, 1, PanelTemplate.Fill, [new LayoutWindow(1, "Spotify"), new LayoutWindow(2, "Podcasts")]),
-        ], TopInset: 35) { NoMaximize = true });
+        ], BarHeight: 35) { NoMaximize = true });
 
         var spotify = r.Targets.Single(t => t.Handle == 1);
         Assert.Equal(TargetKind.Visible, spotify.Kind);

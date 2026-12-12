@@ -538,4 +538,35 @@
   <data name="Sep_TipHeight" xml:space="preserve"><value>Arrastra para cambiar el alto. Doble clic: restablecer.</value></data>
   <data name="Sep_Share" xml:space="preserve"><value>{0} {1} %  ·  {2} {3} %</value></data>
   <data name="Sep_Name" xml:space="preserve"><value>Separador entre {0} y {1}</value></data>
+  <data name="Bar_BackTo" xml:space="preserve"><value>Devolver a {0}</value></data>
+  <data name="Bar_Size" xml:space="preserve"><value>Tamaño</value></data>
+  <data name="Bar_Close" xml:space="preserve"><value>Cerrar {0}</value></data>
+  <data name="Bar_MoveAll" xml:space="preserve"><value>Mover todas a</value></data>
+  <data name="Bar_OnTop" xml:space="preserve"><value>Barras arriba</value></data>
+  <data name="Bar_AtBottom" xml:space="preserve"><value>Barras abajo</value></data>
+  <data name="Bar_Settings" xml:space="preserve"><value>Ajustes de las barras…</value></data>
+  <data name="Bar_MoreTip" xml:space="preserve"><value>▾ o clic derecho: más opciones.</value></data>
+  <data name="Bar_PanelTip" xml:space="preserve"><value>Clic derecho: opciones del panel.</value></data>
+  <data name="Bar_ViewTip" xml:space="preserve"><value>Vista: {0}. Clic: cambiarla y más opciones del panel.</value></data>
+  <data name="Gen_Bars" xml:space="preserve"><value>Barras de los paneles</value></data>
+  <data name="Gen_BarsHelp" xml:space="preserve"><value>Dónde van las pestañas de cada panel. Ocultas, los paneles se manejan desde el deck, los atajos o esta ventana. Si tu barra de tareas se oculta sola, abajo las taparía al aparecer.</value></data>
+  <data name="Gen_BarsTop" xml:space="preserve"><value>Arriba</value></data>
+  <data name="Gen_BarsBottom" xml:space="preserve"><value>Abajo, junto a la barra de tareas</value></data>
+  <data name="Gen_BarsHidden" xml:space="preserve"><value>Ocultas</value></data>
+  <data name="Gen_FocusBar" xml:space="preserve"><value>Barra del foco</value></data>
+  <data name="Gen_FocusBarHelp" xml:space="preserve"><value>Una barra para la app del foco, con Anterior, Al panel, pantalla completa y las columnas de los lados. Va arriba o abajo, como las de los paneles.</value></data>
+  <data name="Nav_Bars" xml:space="preserve"><value>Barras</value></data>
+  <data name="Bars_Help" xml:space="preserve"><value>Cada panel tiene una barra fina con una pestaña por app. Los cambios se aplican al momento, en todos los monitores.</value></data>
+  <data name="Bars_Use" xml:space="preserve"><value>Qué puedes hacer en una barra</value></data>
+  <data name="Bars_Click" xml:space="preserve"><value>Clic en una app</value></data>
+  <data name="Bars_ClickHelp" xml:space="preserve"><value>la muestra en su panel, o la restaura si estaba minimizada.</value></data>
+  <data name="Bars_Double" xml:space="preserve"><value>Doble clic</value></data>
+  <data name="Bars_DoubleHelp" xml:space="preserve"><value>la lleva al foco.</value></data>
+  <data name="Bars_RightTab" xml:space="preserve"><value>▾ o clic derecho en una app</value></data>
+  <data name="Bars_RightTabHelp" xml:space="preserve"><value>pantalla completa, mover a otro panel, tamaño, minimizar, anclar, liberar o cerrar.</value></data>
+  <data name="Bars_RightBar" xml:space="preserve"><value>Clic derecho en el resto</value></data>
+  <data name="Bars_RightBarHelp" xml:space="preserve"><value>la vista del panel, mover todas sus apps y la posición de las barras.</value></data>
+  <data name="Bars_View" xml:space="preserve"><value>Botón de la derecha (▦ ▾)</value></data>
+  <data name="Bars_ViewHelp" xml:space="preserve"><value>lo mismo que el clic derecho en el resto: la vista (tiles, pestañas o lista) y las opciones del panel.</value></data>
+  <data name="Bar_ArrowTip" xml:space="preserve"><value>Más opciones</value></data>
 </root>

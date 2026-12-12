@@ -47,6 +47,15 @@ Crea, renombra, mueve y borra paneles. Cada uno tiene un sitio (monitor, a la iz
 - **Mover:** elige otro sitio. Un sitio ocupado muestra entre paréntesis el panel que lo tiene.
 - **Borrar:** sus ventanas quedan libres, donde están.
 
+## Barras
+
+![La ventana principal, Barras]({{ '/assets/img/es/main-bars.png' | relative_url }})
+
+- **Barras de los paneles:** arriba, abajo (junto a la barra de tareas) u ocultas.
+- **Barra del foco:** una barra para la app del foco. Apagada de fábrica.
+
+Se aplican al momento, en todos los monitores. También se llega desde una barra: clic derecho y **Ajustes de las barras…**. Lo que hacen las barras está en [Barras de los paneles]({{ '/es/conceptos/' | relative_url }}#barras-de-los-paneles).
+
 ## Apps
 
 Todas las apps que FocusWShell ha visto, con su icono. Cambia cómo se muestra su nombre, ábrela en un panel, ocúltala del deck u olvídala.

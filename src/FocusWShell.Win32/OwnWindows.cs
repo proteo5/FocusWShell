@@ -99,6 +99,24 @@ public static class OwnWindows
     }
 
     /// <summary>
+    /// Si se pulsó un botón del ratón fuera de las ventanas del gestor desde la última vez que se preguntó. Para
+    /// cerrar un menú abierto desde una ventana que no toma el primer plano: Windows no avisa de ese clic.
+    /// </summary>
+    public static unsafe bool ClickedOutside()
+    {
+        // El bit bajo recuerda una pulsación corta entre dos preguntas. Hay que leer los dos botones siempre.
+        bool left = PInvoke.GetAsyncKeyState(0x01) != 0, right = PInvoke.GetAsyncKeyState(0x02) != 0;
+        if (!(left || right) || !PInvoke.GetCursorPos(out var point))
+        {
+            return false;
+        }
+
+        uint pid;
+        _ = PInvoke.GetWindowThreadProcessId(PInvoke.WindowFromPoint(point), &pid);
+        return pid != PInvoke.GetCurrentProcessId();
+    }
+
+    /// <summary>
     /// La coloca exactamente en <paramref name="rect"/> (píxeles físicos) y la muestra sin activarla.
     /// Dos pasadas: si cruza a otro DPI, el reescalado de WPF cambiaría el tamaño en la primera.
     /// </summary>

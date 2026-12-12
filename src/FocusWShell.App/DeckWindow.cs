@@ -2644,9 +2644,7 @@ public sealed class DeckWindow : Window
 
         // La presentación, como botones pegados: se ven todas, la activa en azul, y un toque basta para
         // cualquiera (antes, un botón mostraba la actual y al tocarlo pasaba a la siguiente).
-        var order = panel.Display is null
-            ? new[] { PanelTemplate.Tiles, PanelTemplate.Stack, PanelTemplate.List }
-            : new[] { PanelTemplate.Tiles, PanelTemplate.Stack, PanelTemplate.List, PanelTemplate.Fill };
+        var order = TemplatesFor(panel.Display);
         var segments = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(cycles ? 10 : 0, 0, 0, 0) };
         foreach (var t in order)
         {
@@ -2686,7 +2684,12 @@ public sealed class DeckWindow : Window
         return header;
     }
 
-    private static string TemplateName(PanelTemplate template) => template switch
+    /// <summary>Las vistas que puede tener un panel: pantalla completa, sólo fuera del principal.</summary>
+    internal static PanelTemplate[] TemplatesFor(string? display) => display is null
+        ? [PanelTemplate.Tiles, PanelTemplate.Stack, PanelTemplate.List]
+        : [PanelTemplate.Tiles, PanelTemplate.Stack, PanelTemplate.List, PanelTemplate.Fill];
+
+    internal static string TemplateName(PanelTemplate template) => template switch
     {
         PanelTemplate.Stack => Strings.Tpl_Stack,
         PanelTemplate.Fill => Strings.Tpl_Fill,
@@ -2694,7 +2697,7 @@ public sealed class DeckWindow : Window
         _ => Strings.Tpl_Tiles,
     };
 
-    private static string TemplateIcon(PanelTemplate template) => template switch
+    internal static string TemplateIcon(PanelTemplate template) => template switch
     {
         PanelTemplate.Stack => "⧉",
         PanelTemplate.Fill => "⛶",
