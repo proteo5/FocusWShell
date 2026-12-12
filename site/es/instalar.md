@@ -30,7 +30,7 @@ El instalador copia FocusWShell a `%LOCALAPPDATA%\Programs\FocusWShell`, lo aña
 Los archivos todavía no están firmados, así que Windows puede avisarte la primera vez, porque vienen de internet. Elige **Más información → Ejecutar de todas formas**. Puedes comprobar la descarga con el archivo `.sha256` que se publica junto al zip:
 
 ```powershell
-Get-FileHash .\FocusWShell-0.8.0-alpha-win-x64.zip -Algorithm SHA256
+Get-FileHash .\FocusWShell-0.9.0-alpha-win-x64.zip -Algorithm SHA256
 ```
 
 ## Iniciar con Windows
@@ -54,4 +54,4 @@ Cierra FocusWShell, devolviendo todas las ventanas, y quita *Iniciar con Windows
 
 ## Tu configuración
 
-Todo lo que FocusWShell recuerda vive en `%LOCALAPPDATA%\FocusWShell`: tus paneles, las apps que ha visto, tus atajos y preferencias. Son archivos JSON normales. `errors.log` aparece ahí sólo si algo falla.
+Todo lo que FocusWShell recuerda vive en `%LOCALAPPDATA%\FocusWShell`: tus paneles, las apps que ha visto, tus atajos y preferencias. Son archivos JSON normales. `errors.log` aparece ahí sólo si algo falla, y `diag.log` ayuda a explicar qué pasó ([qué guarda]({{ '/es/comentarios/' | relative_url }}#privacidad)).

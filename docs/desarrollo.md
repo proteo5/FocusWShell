@@ -78,6 +78,7 @@ Los diagramas del manual (`concept.svg`, `swap.svg`) son SVG hechos a mano, uno 
 
 - `tools/FocusWShell.Probe` (`focus-probe`) es la consola de diagnóstico de los spikes.
 - Los errores no controlados quedan en `%LOCALAPPDATA%\FocusWShell\errors.log`.
+- Los gestos que llevan una app al foco, los comandos y conexiones del deck por la red y los mínimos aprendidos, en `diag.log`, al lado (`DiagLog`, 1 MB como mucho). Nunca títulos de ventanas ni de páginas: el manual lo promete.
 
 ## Principios
 
