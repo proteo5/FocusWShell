@@ -55,7 +55,7 @@ public static class PanelRoom
         }
 
         var area = input.WorkArea;
-        int inset = Math.Clamp(input.TopInset, 0, area.Height / 2);
+        int inset = Math.Clamp(input.BarHeight, 0, area.Height / 2);
         if (target.Template == PanelTemplate.Fill)
         {
             return new PixelSize(area.Width, area.Height - (input.NoMaximize ? inset : 0));

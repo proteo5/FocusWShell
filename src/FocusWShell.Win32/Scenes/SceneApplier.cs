@@ -132,8 +132,14 @@ public sealed record SceneOptions
     /// <summary>Alto mínimo de una fila de tiles, en píxeles lógicos.</summary>
     public int MinRowHeight { get; init; } = 160;
 
-    /// <summary>Franja para la tira de pestañas arriba de cada panel, en píxeles lógicos (96 DPI). 0 = sin tiras.</summary>
-    public int PanelTopInset { get; init; }
+    /// <summary>Franja para la barra de cada panel, en píxeles lógicos (96 DPI). 0 = sin barras.</summary>
+    public int BarHeight { get; init; }
+
+    /// <summary>Las barras, abajo en vez de arriba (ADR 0023).</summary>
+    public bool BarAtBottom { get; init; }
+
+    /// <summary>Franja para la barra del foco, en píxeles lógicos. 0 = sin ella.</summary>
+    public int FocusBarHeight { get; init; }
 
     /// <summary>Si una app impone un tamaño mínimo nuevo, aprenderlo y recolocar.</summary>
     public bool Learn { get; init; } = true;
@@ -327,7 +333,7 @@ public sealed class SceneApplier
             ? PanelRoom.Of(principal, panel.Id, w.Handle)
             : PanelRoom.Of(
                 auxes.FirstOrDefault(a => a.Display == aux.Key)
-                    ?? new AuxInput(aux.Key, aux.WorkArea, [], _options.Gap, Scale(_options.PanelTopInset, dpi)) { NoMaximize = noMaximize },
+                    ?? new AuxInput(aux.Key, aux.WorkArea, [], _options.Gap, Scale(_options.BarHeight, dpi)) { NoMaximize = noMaximize, BarAtBottom = _options.BarAtBottom },
                 new PanelInput(panel.Id, panel.Side, panel.Width, panel.Template, []) { Slot = panel.Slot, Height = panel.Height },
                 w.Handle);
         return _whyNot[(w.Handle, panel.Id)] = PanelRoom.WhyNot(min, room);
@@ -391,8 +397,10 @@ public sealed class SceneApplier
             new PanelInput(_assignment.WorkId, PanelSide.Right, _options.WorkWeight, _options.WorkTemplate,
                 _assignment.Work.Select(w => ToLayout(w, dpi)).ToList(), shared.Right) { Title = _assignment.WorkTitle, Height = _assignment.WorkHeight },
             _options.Gap,
-            PanelTopInset: Scale(_options.PanelTopInset, dpi))
+            BarHeight: Scale(_options.BarHeight, dpi))
         {
+            BarAtBottom = _options.BarAtBottom,
+            FocusBarHeight = Scale(_options.FocusBarHeight, dpi),
             Focus = _options.Focus,
             MinCellWidth = Scale(_options.MinCellWidth, dpi),
             MinRowHeight = Scale(_options.MinRowHeight, dpi),
@@ -427,8 +435,9 @@ public sealed class SceneApplier
                     .Select(p => Scrolled(new PanelInput(p.Id, p.Side, p.Width, p.Template, p.Windows.Select(w => ToLayout(w, a.Display.Dpi)).ToList()) { Title = p.Title, Slot = p.Slot, Height = p.Height }))
                     .ToList(),
                 _options.Gap,
-                Scale(_options.PanelTopInset, a.Display.Dpi))
+                Scale(_options.BarHeight, a.Display.Dpi))
             {
+                BarAtBottom = _options.BarAtBottom,
                 MinCellWidth = Scale(_options.MinCellWidth, a.Display.Dpi),
                 MinRowHeight = Scale(_options.MinRowHeight, a.Display.Dpi),
                 NoMaximize = a.NoMaximize,

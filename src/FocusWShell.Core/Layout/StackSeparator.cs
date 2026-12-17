@@ -18,9 +18,10 @@ public static class StackSeparator
     /// </summary>
     /// <param name="upper">Banda del panel de arriba, con su franja.</param>
     /// <param name="lower">Banda del panel de abajo, con su franja.</param>
-    /// <param name="stripHeight">Alto de la franja de pestañas de cada banda.</param>
+    /// <param name="stripHeight">Alto de la barra de cada banda.</param>
+    /// <param name="barAtBottom">La barra va abajo de su banda (ADR 0023).</param>
     public static (int Upper, int Lower)? Detect(
-        PixelRect expected, PixelRect observed, PixelRect upper, PixelRect lower, int stripHeight, int gap = 0)
+        PixelRect expected, PixelRect observed, PixelRect upper, PixelRect lower, int stripHeight, int gap = 0, bool barAtBottom = false)
     {
         int tol = ColumnSeparator.Tolerance;
         bool Same(int a, int b) => Math.Abs(a - b) <= tol;
@@ -36,16 +37,18 @@ public static class StackSeparator
             return null;
         }
 
+        // La barra queda entre la ventana y el límite de su banda: bajo la de arriba si va abajo, o sobre la de
+        // abajo si va arriba.
+        int under = barAtBottom ? stripHeight : 0, over = barAtBottom ? 0 : stripHeight;
         int minBand = stripHeight + MinWindowHeight;
         int boundary; // borde de abajo de la banda de arriba
-        if (bottomMoved && Same(expected.Bottom, upper.Bottom) && upper.Contains(expected.Left + (expected.Width / 2), expected.Top))
+        if (bottomMoved && Same(expected.Bottom, upper.Bottom - under) && upper.Contains(expected.Left + (expected.Width / 2), expected.Top))
         {
-            boundary = observed.Bottom;
+            boundary = observed.Bottom + under;
         }
-        else if (topMoved && Same(expected.Top, lower.Top + stripHeight) && lower.Contains(expected.Left + (expected.Width / 2), expected.Bottom - 1))
+        else if (topMoved && Same(expected.Top, lower.Top + over) && lower.Contains(expected.Left + (expected.Width / 2), expected.Bottom - 1))
         {
-            // La ventana de abajo empieza bajo su franja: la banda empieza una franja más arriba.
-            boundary = observed.Top - stripHeight - gap;
+            boundary = observed.Top - over - gap;
         }
         else
         {

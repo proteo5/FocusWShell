@@ -16,7 +16,7 @@ FocusWShell conoce sólo en parte los escritorios virtuales de Windows:
 
 - **Nunca abre una segunda copia** de una app que está en otro escritorio: te lleva a ella.
 - En el deck, las apps de otro escritorio salen atenuadas con **⧉**.
-- Pero todavía hay **un solo foco para todos los escritorios**, y las tiras de los paneles pueden mostrar pestañas de otro escritorio.
+- Pero todavía hay **un solo foco para todos los escritorios**, y las barras de los paneles pueden mostrar pestañas de otro escritorio.
 
 El soporte completo (un foco y unas apps por escritorio, y pestañas de escritorios en el deck) está planeado. Mientras tanto, funciona mejor en un solo escritorio.
 

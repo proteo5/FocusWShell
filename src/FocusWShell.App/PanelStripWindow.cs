@@ -10,22 +10,17 @@ using FocusWShell.Win32;
 namespace FocusWShell.App;
 
 /// <summary>
-/// Tira de pestañas de un panel (03-arquitectura, "Overlays del gestor"). Vive en la franja reservada
-/// encima de las ventanas del panel, así que nunca tapa a ninguna. No roba el foco al hacer clic.
+/// La barra de un panel (03-arquitectura, "Overlays del gestor"): una pestaña por app y su vista. Vive en la franja
+/// reservada encima o debajo de las ventanas del panel (ADR 0023), así que nunca tapa a ninguna. No roba el foco al
+/// hacer clic; el clic derecho abre el menú de la app o del panel.
 /// </summary>
 public sealed class PanelStripWindow : Window
 {
-    private static readonly Brush Background0 = Frozen(Color.FromRgb(0x1E, 0x22, 0x2B));
-    private static readonly Brush ActiveBrush = Frozen(Color.FromRgb(0x28, 0x78, 0xDC));
-    private static readonly Brush TabBrush = Frozen(Color.FromRgb(0x33, 0x39, 0x46));
-    private static readonly Brush TextBrush = Frozen(Color.FromRgb(0xE6, 0xE9, 0xEF));
-    private static readonly Brush DimBrush = Frozen(Color.FromRgb(0x9A, 0xA3, 0xB2));
-
-    private readonly Func<Command, Task> _run;
-    private readonly StackPanel _tabs = new() { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+    private readonly BarMenus _menus;
+    private readonly StackPanel _tabs = new() { Orientation = Orientation.Horizontal };
     private readonly TextBlock _title = new()
     {
-        Foreground = DimBrush,
+        Foreground = BarStyle.Dim,
         FontSize = 11,
         Margin = new Thickness(8, 0, 8, 0),
         VerticalAlignment = VerticalAlignment.Center,
@@ -34,7 +29,10 @@ public sealed class PanelStripWindow : Window
     private PanelStrip _strip;
 
     /// <summary>▲ filas a–b de n ▼, si el panel en tiles no cabe entero (ADR 0015).</summary>
-    private readonly StackPanel _pager = new() { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+    private readonly StackPanel _pager = new() { Orientation = Orientation.Horizontal };
+
+    /// <summary>El botón de la vista del panel: su icono, y al tocarlo, las demás.</summary>
+    private readonly StackPanel _view = new() { Orientation = Orientation.Horizontal };
 
     /// <summary>Último clic en una pestaña: un segundo clic en la misma, a tiempo, es un doble clic.</summary>
     private (nint Handle, long Ticks)? _lastClick;
@@ -45,20 +43,16 @@ public sealed class PanelStripWindow : Window
     /// </summary>
     private readonly List<nint> _order = [];
 
-    public PanelStripWindow(PanelStrip strip, Func<Command, Task> run)
+    public PanelStripWindow(PanelStrip strip, BarMenus menus)
     {
         _strip = strip;
-        _run = run;
-        WindowStyle = WindowStyle.None;
-        ResizeMode = ResizeMode.NoResize;
-        ShowInTaskbar = false;
-        ShowActivated = false;
-        Focusable = false;
-        Background = Background0;
-        Title = $"FocusWShell · {strip.Title}";
+        _menus = menus;
+        BarStyle.Setup(this, strip.Title);
         var root = new DockPanel { LastChildFill = true };
         DockPanel.SetDock(_title, Dock.Left);
         root.Children.Add(_title);
+        DockPanel.SetDock(_view, Dock.Right);
+        root.Children.Add(_view);
         DockPanel.SetDock(_pager, Dock.Right);
         root.Children.Add(_pager);
         root.Children.Add(new ScrollViewer
@@ -74,10 +68,15 @@ public sealed class PanelStripWindow : Window
         {
             if (_strip.Pages is { } pages)
             {
-                await _run(new ScrollPanel(_strip.PanelId, pages.First + (e.Delta > 0 ? -1 : 1)));
+                await _menus.Run(new ScrollPanel(_strip.PanelId, pages.First + (e.Delta > 0 ? -1 : 1)));
             }
         };
-        SourceInitialized += (_, _) => OwnWindows.MakeToolNoActivate(new WindowInteropHelper(this).Handle);
+        // Clic derecho fuera de una pestaña (el nombre, la vista, el hueco): el menú del panel.
+        MouseRightButtonUp += async (_, e) =>
+        {
+            e.Handled = true;
+            await _menus.ShowPanel(_strip.PanelId, this);
+        };
         Render();
     }
 
@@ -106,6 +105,9 @@ public sealed class PanelStripWindow : Window
     private void Render()
     {
         _title.Text = _strip.Title.ToUpperInvariant();
+        _title.ToolTip = Strings.Bar_PanelTip;
+        _view.Children.Clear();
+        _view.Children.Add(ViewButton());
         _pager.Children.Clear();
         if (_strip.Pages is { } pages)
         {
@@ -113,7 +115,7 @@ public sealed class PanelStripWindow : Window
             _pager.Children.Add(new TextBlock
             {
                 Text = $"{pages.First + 1}–{pages.First + pages.Visible} / {pages.Total}",
-                Foreground = DimBrush,
+                Foreground = BarStyle.Dim,
                 FontSize = 11,
                 Margin = new Thickness(4, 0, 4, 0),
                 VerticalAlignment = VerticalAlignment.Center,
@@ -133,24 +135,14 @@ public sealed class PanelStripWindow : Window
 
     private Button PagerButton(string text, string name, bool enabled, int row)
     {
-        var button = new Button
-        {
-            Content = text,
-            Width = 26,
-            Margin = new Thickness(0, 3, 4, 3),
-            Focusable = false,
-            BorderThickness = new Thickness(0),
-            // Sin más filas en ese sentido, atenuado (el estilo de "desactivado" de WPF pinta un fondo blanco).
-            Foreground = enabled ? TextBrush : DimBrush,
-            Background = enabled ? TabBrush : Background0,
-            Cursor = enabled ? Cursors.Hand : Cursors.Arrow,
-        };
+        var button = BarStyle.Button(text, enabled, _strip.AtBottom);
+        button.Width = 26;
         System.Windows.Automation.AutomationProperties.SetName(button, $"{_strip.Title}: {name}");
         button.Click += async (_, _) =>
         {
             if (enabled)
             {
-                await _run(new ScrollPanel(_strip.PanelId, row));
+                await _menus.Run(new ScrollPanel(_strip.PanelId, row));
             }
         };
         return button;
@@ -165,28 +157,26 @@ public sealed class PanelStripWindow : Window
             TabState.Detached => "↗ ",
             _ => "",
         };
-        var button = new Button
+        var button = BarStyle.Button("", true, _strip.AtBottom);
+        button.Padding = new Thickness(10, 0, 2, 0);
+        // En la que se ve, la flecha está siempre; en las demás, al pasar el ratón, para que la barra no distraiga.
+        var label = new StackPanel { Orientation = Orientation.Horizontal };
+        label.Children.Add(new TextBlock { Text = prefix + tab.Label, VerticalAlignment = VerticalAlignment.Center });
+        label.Children.Add(BarStyle.MenuArrow($"{_strip.Title}: {tab.Label}", owner => _menus.ShowApp(tab.Handle, owner), tab.State == TabState.Active ? null : button));
+        button.Content = label;
+        button.MinWidth = 60;
+        button.Foreground = tab.State is TabState.Active or TabState.Hidden ? BarStyle.Text : BarStyle.Dim;
+        button.Background = tab.State == TabState.Active ? BarStyle.Active : BarStyle.Tab;
+        button.FontStyle = tab.State == TabState.Parked ? FontStyles.Italic : FontStyles.Normal;
+        button.ToolTip = tab.State switch
         {
-            Content = prefix + tab.Label,
-            Padding = new Thickness(10, 0, 10, 0),
-            Margin = new Thickness(0, 3, 4, 3),
-            MinWidth = 60,
-            Focusable = false,
-            BorderThickness = new Thickness(0),
-            Foreground = tab.State is TabState.Active or TabState.Hidden ? TextBrush : DimBrush,
-            Background = tab.State == TabState.Active ? ActiveBrush : TabBrush,
-            FontStyle = tab.State == TabState.Parked ? FontStyles.Italic : FontStyles.Normal,
-            Cursor = Cursors.Hand,
-            ToolTip = tab.State switch
-            {
-                TabState.Active => Core.Text.F(Strings.Strip_TipActive, tab.Label),
-                TabState.Hidden => Core.Text.F(Strings.Strip_TipHidden, tab.Label),
-                TabState.Parked => Core.Text.F(Strings.Strip_TipParked, tab.Label),
-                TabState.InCenter => Core.Text.F(Strings.Strip_TipInFocus, tab.Label),
-                TabState.Detached => Core.Text.F(Strings.Strip_TipDetached, tab.Label),
-                _ => tab.Label,
-            },
-        };
+            TabState.Active => Core.Text.F(Strings.Strip_TipActive, tab.Label),
+            TabState.Hidden => Core.Text.F(Strings.Strip_TipHidden, tab.Label),
+            TabState.Parked => Core.Text.F(Strings.Strip_TipParked, tab.Label),
+            TabState.InCenter => Core.Text.F(Strings.Strip_TipInFocus, tab.Label),
+            TabState.Detached => Core.Text.F(Strings.Strip_TipDetached, tab.Label),
+            _ => tab.Label,
+        } + Environment.NewLine + Strings.Bar_MoreTip;
         System.Windows.Automation.AutomationProperties.SetName(button, $"{_strip.Title}: {tab.Label} ({tab.State})");
 
         // Clic: la acción natural según su estado, al momento (S7). Un segundo clic en la misma pestaña
@@ -200,7 +190,7 @@ public sealed class PanelStripWindow : Window
                 _lastClick = null;
                 if (tab.State != TabState.InCenter)
                 {
-                    await _run(new Promote(tab.Handle));
+                    await _menus.Run(new Promote(tab.Handle));
                 }
 
                 return;
@@ -217,43 +207,30 @@ public sealed class PanelStripWindow : Window
             };
             if (command is not null)
             {
-                await _run(command);
+                await _menus.Run(command);
             }
         };
 
-        var menu = new ContextMenu();
-        void Item(string header, Command command, bool enabled = true)
+        button.MouseRightButtonUp += async (_, e) =>
         {
-            var item = new MenuItem { Header = header, IsEnabled = enabled };
-            item.Click += async (_, _) => await _run(command);
-            menu.Items.Add(item);
-        }
-
-        Item(Strings.Strip_ToFocus, new Promote(tab.Handle), tab.State != TabState.InCenter);
-        Item(Strings.DeckMenu_Park, new Park(tab.Handle), tab.State != TabState.Parked);
-        Item(Strings.DeckMenu_Unpark, new Restore(tab.Handle), tab.State == TabState.Parked);
-        Item(Strings.Main_Reattach, new Reattach(tab.Handle), tab.State == TabState.Detached);
-        if (_strip.Template == PanelTemplate.Tiles)
-        {
-            menu.Items.Add(new Separator());
-            foreach (var (size, label) in new[] { (TileSize.Small, Strings.Tile_Small), (TileSize.Medium, Strings.Tile_Medium), (TileSize.Large, Strings.Tile_Large) })
-            {
-                var item = new MenuItem { Header = Core.Text.F(Strings.Tile_SizeItem, label), IsCheckable = true, IsChecked = tab.Size == size };
-                item.Click += async (_, _) => await _run(new SetTileSize(tab.Handle, size));
-                menu.Items.Add(item);
-            }
-        }
-
-        menu.Items.Add(new Separator());
-        Item(Strings.DeckMenu_Release, new Release(tab.Handle));
-        button.ContextMenu = menu;
+            e.Handled = true;
+            await _menus.ShowApp(tab.Handle, button);
+        };
         return button;
     }
 
-    private static SolidColorBrush Frozen(Color color)
+    private Button ViewButton()
     {
-        var brush = new SolidColorBrush(color);
-        brush.Freeze();
-        return brush;
+        var button = BarStyle.Button("", true, _strip.AtBottom);
+        var content = new StackPanel { Orientation = Orientation.Horizontal };
+        content.Children.Add(new TextBlock { Text = DeckWindow.TemplateIcon(_strip.Template), VerticalAlignment = VerticalAlignment.Center });
+        content.Children.Add(new TextBlock { Text = "▾", FontSize = 16, Margin = new Thickness(5, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+        button.Content = content;
+        button.Width = 44;
+        button.Padding = new Thickness(0);
+        button.ToolTip = Core.Text.F(Strings.Bar_ViewTip, DeckWindow.TemplateName(_strip.Template));
+        System.Windows.Automation.AutomationProperties.SetName(button, $"{_strip.Title}: {button.ToolTip}");
+        button.Click += async (_, _) => await _menus.ShowPanel(_strip.PanelId, button);
+        return button;
     }
 }

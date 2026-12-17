@@ -40,7 +40,7 @@ public class SceneLayoutEngineTests
     [Fact]
     public void PanelTopInsetLeavesRoomForTheTabStripButNotInTheCenter()
     {
-        var input = Scene([Win(1, "Chat")], Win(2, "Editor"), [Win(3, "Terminal"), Win(4, "Logs")]) with { PanelTopInset = 28 };
+        var input = Scene([Win(1, "Chat")], Win(2, "Editor"), [Win(3, "Terminal"), Win(4, "Logs")]) with { BarHeight = 28 };
 
         var r = SceneLayoutEngine.Compute(input);
 
@@ -150,7 +150,7 @@ public class SceneLayoutEngineTests
     {
         // Medido el 2026-12-11: 155 + 600 caben en 1364 px; con los 661 de GitHub Desktop, ya no.
         var windows = new[] { Win(1, "Edge", 543, 155), Win(2, "Spotify", 800, 600), Win(3, "GitHub Desktop", 962, 661) };
-        var input = Scene(windows, Win(4, "Claude", 602), [Win(5, "Chrome", 654)], gap: 0) with { PanelTopInset = 28, MinCellWidth = 480, MinRowHeight = 160 };
+        var input = Scene(windows, Win(4, "Claude", 602), [Win(5, "Chrome", 654)], gap: 0) with { BarHeight = 28, MinCellWidth = 480, MinRowHeight = 160 };
         var r = SceneLayoutEngine.Compute(input);
 
         Assert.Equal(TargetKind.Visible, Target(r, 1).Kind);

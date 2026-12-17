@@ -18,12 +18,12 @@ public class PanelRoomTests
         new(name, side, weight, PanelTemplate.Tiles, windows);
 
     private static SceneInput Scene(LayoutWindow[] context, LayoutWindow[] work, FocusPosition focus = FocusPosition.Center) =>
-        new(Main, Panel("contexto", PanelSide.Left, 18, context), 54, Win(9, 602, 401), Panel("trabajo", PanelSide.Right, 28, work), PanelTopInset: 28)
+        new(Main, Panel("contexto", PanelSide.Left, 18, context), 54, Win(9, 602, 401), Panel("trabajo", PanelSide.Right, 28, work), BarHeight: 28)
         {
             Focus = focus,
         };
 
-    private static AuxInput Aux(params PanelInput[] panels) => new("bar", Bar, panels, TopInset: 28);
+    private static AuxInput Aux(params PanelInput[] panels) => new("bar", Bar, panels, BarHeight: 28);
 
     [Fact]
     public void SpotifyDoesNotFitInALowMonitorAndSaysWhy()

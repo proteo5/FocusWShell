@@ -101,7 +101,7 @@ public partial class App : Application
     /// Ventanas inventadas para la captura de la sección Ventanas del manual: apps de Windows (para que
     /// tengan icono) con títulos de ejemplo, en el idioma de la interfaz.
     /// </summary>
-    private static bool SampleInSpanish => Strings.Culture?.TwoLetterISOLanguageName == "es"
+    internal static bool SampleInSpanish => Strings.Culture?.TwoLetterISOLanguageName == "es"
         || (Strings.Culture is null && System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "es");
 
     /// <summary>Los dos paneles de siempre y uno de ejemplo en el primer monitor auxiliar, si hay.</summary>
@@ -167,6 +167,17 @@ public partial class App : Application
                 rest.Count > 1 ? rest[1] : null,
                 tabs: e.Args.Contains("--pestanas"),
                 stackedCases: e.Args.Contains("--apilado"));
+            Shutdown();
+            return;
+        }
+
+        // "FocusWShell.exe --bars-preview <carpeta> [es|en]": PNGs de las barras, arriba y abajo.
+        int barsPreview = Array.IndexOf(e.Args, "--bars-preview");
+        if (barsPreview >= 0)
+        {
+            BarsPreview.Run(
+                barsPreview + 1 < e.Args.Length ? e.Args[barsPreview + 1] : System.IO.Path.GetTempPath(),
+                barsPreview + 2 < e.Args.Length ? e.Args[barsPreview + 2] : null);
             Shutdown();
             return;
         }
@@ -275,14 +286,24 @@ public partial class App : Application
             }
         });
         // Tiras de pestañas: se rehacen cada vez que cambia el layout.
-        _strips = new StripManager(_controller, result => Dispatcher.BeginInvoke(() =>
-        {
-            if (_main?.IsVisible == true)
+        _controller.SetBars(_settings.Bars, _settings.FocusBar, apply: false);
+        _strips = new StripManager(_controller, new BarActions(
+            OnResult: result => Dispatcher.BeginInvoke(() =>
             {
-                _main.Refresh();
-                _main.SetStatus(global::FocusWShell.App.MainWindow.Describe(result));
-            }
-        }));
+                if (_main?.IsVisible == true)
+                {
+                    _main.Refresh();
+                    _main.SetStatus(global::FocusWShell.App.MainWindow.Describe(result));
+                }
+            }),
+            SetPinned: SharedDeckActions.SetPinned,
+            CloseApp: SharedDeckActions.CloseApp,
+            SetBars: SetBars,
+            OpenSettings: () =>
+            {
+                ShowMain();
+                _main?.ShowSection("Bars");
+            }));
         // Tiradores de los separadores (entre columnas y entre paneles apilados): también con el layout.
         _separators = new SeparatorManager(_controller, result => Dispatcher.BeginInvoke(() =>
         {
@@ -1151,6 +1172,20 @@ public partial class App : Application
         using var stream = new System.IO.MemoryStream();
         encoder.Save(stream);
         return stream.ToArray();
+    }
+
+    /// <summary>Dónde van las barras de los paneles y si el foco tiene la suya (ADR 0023). Se aplica al momento.</summary>
+    internal void SetBars(BarPosition position, bool focusBar)
+    {
+        _settings.Bars = position;
+        _settings.FocusBar = focusBar;
+        _settings.Save();
+        _main?.ShowBars();
+        Task.Run(() =>
+        {
+            var result = _controller.SetBars(position, focusBar);
+            Dispatcher.BeginInvoke(() => RefreshAfter(result));
+        });
     }
 
     /// <summary>El deck con todos los monitores a la vez (ADR 0020) o con una pestaña por monitor.</summary>

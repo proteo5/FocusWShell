@@ -63,6 +63,12 @@ public sealed class AppSettings
     /// <summary>El deck con todos los monitores a la vez, uno arriba del otro (ADR 0020); si no, una pestaña por monitor.</summary>
     public bool DeckStacked { get; set; } = true;
 
+    /// <summary>Dónde van las barras de los paneles: arriba, abajo u ocultas (ADR 0023).</summary>
+    public BarPosition Bars { get; set; } = BarPosition.Top;
+
+    /// <summary>La barra del foco. Apagada por defecto: el foco va sin nada alrededor.</summary>
+    public bool FocusBar { get; set; }
+
     /// <summary>Servir el deck por la red local (ADR 0021). Apagado por defecto.</summary>
     public bool DeckWebEnabled { get; set; }
 

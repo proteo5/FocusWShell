@@ -23,7 +23,7 @@ It follows the look of Windows 11, in a dark or light theme, with its sections o
 
 ## Windows
 
-Every window FocusWShell can organize, with its app's icon, its title and its state. **Choose a panel and it applies right away**: *free*, *to the focus* or any panel. The other actions are in **…** at the end of the row, or on right-click:
+Every window FocusWShell can organize, with its app's icon, its title and its state. **Choose a panel and it applies right away**: *free*, *to the focus* or any panel. A panel where the app doesn't fit, even by itself, is dimmed and says why, as in **Move…** in the deck. The other actions are in **…** at the end of the row, or on right-click:
 
 - to the focus, or fullscreen on a monitor;
 - minimize or restore, re-fit, free it;
@@ -46,6 +46,15 @@ Create, rename, move and delete panels. Each one has a place (monitor, left or r
 - **Rename:** type the new name and click anywhere else.
 - **Move:** choose another place. A place that is taken shows the panel that has it, in brackets.
 - **Delete:** its windows become free and stay where they are.
+
+## Bars
+
+![The main window, Bars]({{ '/assets/img/en/main-bars.png' | relative_url }})
+
+- **Panel bars:** on top, at the bottom (next to the taskbar) or hidden.
+- **Focus bar:** a bar for the app in focus. Off by default.
+
+They apply right away, on every monitor. You also get here from a bar: right-click it and choose **Bar settings…**. What the bars do is in [Panel bars]({{ '/concepts/' | relative_url }}#panel-bars).
 
 ## Apps
 

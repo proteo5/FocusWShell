@@ -1,11 +1,11 @@
-using FocusWShell.Core.Domain;
-
 namespace FocusWShell.App;
 
-/// <summary>Crea, actualiza y cierra las tiras de pestañas según el layout. Sólo en el hilo de UI.</summary>
-public sealed class StripManager(ShellController controller, Action<ControllerResult> onResult)
+/// <summary>Crea, actualiza y cierra las barras de los paneles y la del foco según el layout. Sólo en el hilo de UI.</summary>
+public sealed class StripManager(ShellController controller, BarActions actions)
 {
     private readonly Dictionary<string, PanelStripWindow> _windows = [];
+    private readonly BarMenus _menus = new(controller, actions);
+    private FocusBarWindow? _focus;
 
     public void Refresh()
     {
@@ -20,11 +20,21 @@ public sealed class StripManager(ShellController controller, Action<ControllerRe
         {
             if (!_windows.TryGetValue(strip.Key, out var window))
             {
-                window = new PanelStripWindow(strip, Run);
+                window = new PanelStripWindow(strip, _menus);
                 _windows[strip.Key] = window;
             }
 
             window.Update(strip);
+        }
+
+        if (controller.FocusBar() is { } view)
+        {
+            (_focus ??= new FocusBarWindow(view, _menus)).Update(view);
+        }
+        else
+        {
+            _focus?.Close();
+            _focus = null;
         }
     }
 
@@ -36,11 +46,7 @@ public sealed class StripManager(ShellController controller, Action<ControllerRe
         }
 
         _windows.Clear();
-    }
-
-    private async Task Run(Command command)
-    {
-        var result = await Task.Run(() => controller.Execute(command));
-        onResult(result);
+        _focus?.Close();
+        _focus = null;
     }
 }

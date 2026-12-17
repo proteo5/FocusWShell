@@ -41,12 +41,33 @@ public class AuxLayoutEngineTests
     }
 
     [Fact]
-    public void TopInsetAppliesToPanelsButNotToFill()
+    public void BarAppliesToPanelsAndToFill()
     {
-        var tiles = AuxLayoutEngine.Compute(new AuxInput("aux", Area, [Panel("Trabajo", PanelTemplate.Tiles, Win(1, "Logs"))], TopInset: 35));
-        var fill = AuxLayoutEngine.Compute(new AuxInput("aux", Area, [Panel("Trabajo", PanelTemplate.Fill, Win(1, "Logs"))], TopInset: 35));
+        var tiles = AuxLayoutEngine.Compute(new AuxInput("aux", Area, [Panel("Trabajo", PanelTemplate.Tiles, Win(1, "Logs"))], BarHeight: 35));
+        var fill = AuxLayoutEngine.Compute(new AuxInput("aux", Area, [Panel("Trabajo", PanelTemplate.Fill, Win(1, "Logs"))], BarHeight: 35));
 
         Assert.Equal(new PixelRect(3440, 35, 5360, 1020), Target(tiles, 1).Rect);
+
+        // Fill conserva su barra (ADR 0023): sin ella no se podía salir desde la barra.
+        Assert.Equal(new PixelRect(3440, 35, 5360, 1020), Target(fill, 1).Rect);
+        Assert.Equal(TargetKind.Visible, Target(fill, 1).Kind);
+        Assert.Equal(35, fill.StripHeight);
+    }
+
+    [Fact]
+    public void FillWithBarsAtTheBottomLeavesTheBottomStrip()
+    {
+        var fill = AuxLayoutEngine.Compute(new AuxInput("aux", Area, [Panel("Trabajo", PanelTemplate.Fill, Win(1, "Logs"))], BarHeight: 35) { BarAtBottom = true });
+
+        Assert.Equal(new PixelRect(3440, 0, 5360, 985), Target(fill, 1).Rect);
+    }
+
+    [Fact]
+    public void FillWithoutBarsMaximizes()
+    {
+        var fill = AuxLayoutEngine.Compute(new AuxInput("aux", Area, [Panel("Trabajo", PanelTemplate.Fill, Win(1, "Logs"))], BarHeight: 0));
+
+        Assert.Equal(TargetKind.Maximized, Target(fill, 1).Kind);
         Assert.Equal(Area, Target(fill, 1).Rect);
     }
 

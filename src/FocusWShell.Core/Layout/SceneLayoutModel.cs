@@ -188,9 +188,9 @@ public sealed record PanelInput(
 /// Fracción del ancho de trabajo por debajo de la cual los paneles no pueden encoger el Centro
 /// para hacer sitio a sus ventanas. Por defecto, la mitad.
 /// </param>
-/// <param name="PanelTopInset">
-/// Alto, en píxeles físicos, de la franja reservada arriba de cada panel para su tira de pestañas.
-/// Las ventanas de los paneles empiezan debajo; el Centro no tiene franja.
+/// <param name="BarHeight">
+/// Alto, en píxeles físicos, de la franja reservada en cada panel para su barra; 0, sin barras. El Centro sólo
+/// la tiene si se pide (<see cref="FocusBarHeight"/>).
 /// </param>
 /// <param name="SharedEdgeMinCenterFraction">
 /// Piso del Centro frente a un panel cuyo borde exterior da a otro monitor: el Centro baja hasta el
@@ -205,8 +205,14 @@ public sealed record SceneInput(
     int Gap = 0,
     double MinCenterFraction = 0.5,
     double SharedEdgeMinCenterFraction = 0.3,
-    int PanelTopInset = 0)
+    int BarHeight = 0)
 {
+    /// <summary>Las barras, abajo en vez de arriba (ADR 0023).</summary>
+    public bool BarAtBottom { get; init; }
+
+    /// <summary>Alto de la barra del foco, en píxeles físicos; 0, sin ella.</summary>
+    public int FocusBarHeight { get; init; }
+
     /// <summary>Ancho mínimo de una columna de tiles, en píxeles físicos; 0 = una sola columna.</summary>
     public int MinCellWidth { get; init; }
 
@@ -263,7 +269,7 @@ public sealed record SceneLayoutResult(
     public int RightRoom { get; init; }
 
     /// <summary>
-    /// Rectángulo de cada panel con ventanas, por nombre, incluida su franja de pestañas arriba. Con dos
+    /// Rectángulo de cada panel con ventanas, por nombre, incluida la franja de su barra. Con dos
     /// paneles en una columna, cada uno tiene su banda.
     /// </summary>
     public IReadOnlyDictionary<string, PixelRect> Bands { get; init; } = new Dictionary<string, PixelRect>();
@@ -271,9 +277,15 @@ public sealed record SceneLayoutResult(
     /// <summary>Alto de la franja de pestañas de cada banda, en píxeles físicos.</summary>
     public int StripHeight { get; init; }
 
+    /// <summary>Si esa franja está abajo de la banda.</summary>
+    public bool BarAtBottom { get; init; }
+
+    /// <summary>Dónde va la barra del foco; vacío si no hay.</summary>
+    public PixelRect FocusBar { get; init; }
+
     /// <summary>Filas de los paneles en tiles que no caben enteros, por nombre.</summary>
     public IReadOnlyDictionary<string, TilePages> Pages { get; init; } = new Dictionary<string, TilePages>();
 
-    /// <summary>Área (bajo su franja) de cada panel en lista: ahí va la ventana de la lista.</summary>
+    /// <summary>Área (sin su franja) de cada panel en lista: ahí va la ventana de la lista.</summary>
     public IReadOnlyDictionary<string, PixelRect> Lists { get; init; } = new Dictionary<string, PixelRect>();
 }
