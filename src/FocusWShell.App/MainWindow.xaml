@@ -191,11 +191,35 @@
                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" ToolTip="{Binding State}" />
                                         <ComboBox Grid.Column="3"
                                                   AutomationProperties.Name="{Binding App, StringFormat=Panel: {0}}"
-                                                  ItemsSource="{Binding DataContext.AssignmentOptions, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                  DisplayMemberPath="Label"
+                                                  ItemsSource="{Binding Options}"
                                                   SelectedValuePath="Key"
                                                   SelectedValue="{Binding Assignment, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                  IsEnabled="{Binding Manageable}" />
+                                                  IsEnabled="{Binding Manageable}">
+                                            <!-- Donde la app no cabe ni sola: atenuado, sin poder elegirse, y dice por qué (como Mover… en el deck). -->
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock TextTrimming="CharacterEllipsis">
+                                                        <Run Text="{Binding Label, Mode=OneWay}" /><Run x:Name="Why" Text="" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                                    </TextBlock>
+                                                    <DataTemplate.Triggers>
+                                                        <DataTrigger Binding="{Binding Fits}" Value="False">
+                                                            <Setter TargetName="Why" Property="Text" Value="{Binding NoRoom, StringFormat='  ·  {0}'}" />
+                                                        </DataTrigger>
+                                                    </DataTemplate.Triggers>
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                            <ComboBox.ItemContainerStyle>
+                                                <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+                                                    <Setter Property="IsEnabled" Value="{Binding Fits}" />
+                                                    <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Fits}" Value="False">
+                                                            <Setter Property="ToolTip" Value="{Binding NoRoom}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </ComboBox.ItemContainerStyle>
+                                        </ComboBox>
                                         <ui:Button Grid.Column="4" Icon="{ui:SymbolIcon Symbol=MoreHorizontal24}" Appearance="Transparent" Padding="8"
                                                    HorizontalAlignment="Right" Click="RowMore_Click" Tag="{Binding}"
                                                    AutomationProperties.Name="{Binding App, StringFormat=… {0}}" />

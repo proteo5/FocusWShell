@@ -569,4 +569,5 @@
   <data name="Bars_View" xml:space="preserve"><value>Botón de la derecha (▦ ▾)</value></data>
   <data name="Bars_ViewHelp" xml:space="preserve"><value>lo mismo que el clic derecho en el resto: la vista (tiles, pestañas o lista) y las opciones del panel.</value></data>
   <data name="Bar_ArrowTip" xml:space="preserve"><value>Más opciones</value></data>
+  <data name="Assign_NoRoom" xml:space="preserve"><value>no cabe: {0}</value></data>
 </root>

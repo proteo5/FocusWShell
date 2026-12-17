@@ -569,4 +569,5 @@ Restore them now?
   <data name="Bars_View" xml:space="preserve"><value>Button on the right (▦ ▾)</value></data>
   <data name="Bars_ViewHelp" xml:space="preserve"><value>the same as right-clicking the rest: the view (tiles, tabs or list) and the panel options.</value></data>
   <data name="Bar_ArrowTip" xml:space="preserve"><value>More options</value></data>
+  <data name="Assign_NoRoom" xml:space="preserve"><value>doesn’t fit: {0}</value></data>
 </root>

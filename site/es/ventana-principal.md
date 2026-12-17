@@ -23,7 +23,7 @@ Tiene el aspecto de Windows 11, en tema oscuro o claro, con sus secciones a la i
 
 ## Ventanas
 
-Todas las ventanas que FocusWShell puede organizar, con el icono de su app, su título y su estado. **Elige un panel y se aplica al momento**: *libre*, *al foco* o cualquier panel. Las demás acciones están en **…**, al final de la fila, o en el clic derecho:
+Todas las ventanas que FocusWShell puede organizar, con el icono de su app, su título y su estado. **Elige un panel y se aplica al momento**: *libre*, *al foco* o cualquier panel. Un panel donde la app no cabe, ni estando sola, sale atenuado y dice por qué, como en **Mover…** del deck. Las demás acciones están en **…**, al final de la fila, o en el clic derecho:
 
 - al foco, o pantalla completa en un monitor;
 - minimizar o restaurar, reacomodar, liberarla;

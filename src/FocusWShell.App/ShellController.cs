@@ -2477,6 +2477,18 @@ public sealed class ShellController : IDisposable
     }
 
     /// <summary>Copia de los paneles, para la UI.</summary>
+    /// <summary>
+    /// Qué ventanas no caben en cada panel ni siendo la única, y por qué (id del panel → ventana → motivo). Lo
+    /// mismo que atenúa los paneles en Mover… de los decks; la lista de la ventana principal lo usa igual.
+    /// </summary>
+    public IReadOnlyDictionary<string, IReadOnlyDictionary<nint, string>> NoRoom()
+    {
+        lock (_gate)
+        {
+            return NoRoomLocked();
+        }
+    }
+
     public IReadOnlyList<Panel> Panels()
     {
         lock (_gate)

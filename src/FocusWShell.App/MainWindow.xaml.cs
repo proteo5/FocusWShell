@@ -793,6 +793,13 @@ public partial class MainWindow : FluentWindow
         var windows = _controller.Refresh();
         var managed = _controller.Managed().ToDictionary(m => m.Handle);
         var byId = panels.ToDictionary(p => p.Id);
+        var noRoom = _controller.NoRoom();
+
+        // Las opciones de una ventana: los paneles donde no cabe ni sola, con el motivo y sin poder elegirse.
+        List<AssignmentOption> OptionsFor(nint handle) =>
+            [.. AssignmentOptions.Select(o => noRoom.TryGetValue(o.Key, out var unfit) && unfit.TryGetValue(handle, out var why)
+                ? o with { NoRoom = Core.Text.F(Strings.Assign_NoRoom, why) }
+                : o)];
         System.Windows.Media.ImageSource? IconOf(WindowSnapshot w) => _controller.CatalogAppOf(w) is { } app ? AppIcons.Get(app) : null;
         foreach (var w in windows)
         {
@@ -804,7 +811,7 @@ public partial class MainWindow : FluentWindow
                 state += Strings.State_FixedSuffix;
             }
 
-            var row = new WindowRow(w, assignment, _controller.AppName(w)) { State = state, Icon = IconOf(w) };
+            var row = new WindowRow(w, assignment, _controller.AppName(w)) { State = state, Icon = IconOf(w), Options = OptionsFor(w.Handle) };
             row.PropertyChanged += Row_PropertyChanged;
             _rows.Add(row);
         }
@@ -817,6 +824,7 @@ public partial class MainWindow : FluentWindow
                 State = Core.Text.F(Strings.State_Unmanageable, reason),
                 Manageable = false,
                 Icon = IconOf(w),
+                Options = [.. AssignmentOptions],
             });
         }
 
@@ -848,6 +856,7 @@ public partial class MainWindow : FluentWindow
         _rows.Clear();
         foreach (var row in rows)
         {
+            row.Options = [.. AssignmentOptions];
             _rows.Add(row);
         }
     }

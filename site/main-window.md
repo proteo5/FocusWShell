@@ -23,7 +23,7 @@ It follows the look of Windows 11, in a dark or light theme, with its sections o
 
 ## Windows
 
-Every window FocusWShell can organize, with its app's icon, its title and its state. **Choose a panel and it applies right away**: *free*, *to the focus* or any panel. The other actions are in **…** at the end of the row, or on right-click:
+Every window FocusWShell can organize, with its app's icon, its title and its state. **Choose a panel and it applies right away**: *free*, *to the focus* or any panel. A panel where the app doesn't fit, even by itself, is dimmed and says why, as in **Move…** in the deck. The other actions are in **…** at the end of the row, or on right-click:
 
 - to the focus, or fullscreen on a monitor;
 - minimize or restore, re-fit, free it;

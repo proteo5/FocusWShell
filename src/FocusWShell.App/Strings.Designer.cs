@@ -186,6 +186,9 @@ public static class Strings
     /// <summary>— libre</summary>
     public static string Assign_Free => ResourceManager.GetString("Assign_Free", Culture)!;
 
+    /// <summary>no cabe: {0}</summary>
+    public static string Assign_NoRoom => ResourceManager.GetString("Assign_NoRoom", Culture)!;
+
     /// <summary>Más opciones</summary>
     public static string Bar_ArrowTip => ResourceManager.GetString("Bar_ArrowTip", Culture)!;
 
