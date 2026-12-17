@@ -74,7 +74,7 @@ Cada panel muestra sus apps de una de estas formas. Se cambia con el botón del 
 - **▦ Tiles:** todas las apps a la vista, una junto a otra. Las que no caben pasan a filas que se recorren desde la barra del panel.
 - **⧉ Pestañas:** una app a la vez, las demás detrás. Se cambia con la barra o con ◀ ▶ en el deck.
 - **☰ Lista:** una lista con miniaturas, como el Explorador. También muestra las apps cerradas ancladas a ese panel.
-- **⛶ Pantalla completa:** en los monitores que no son el principal, la app del panel ocupa el monitor.
+- **⛶ Pantalla completa:** en los monitores que no son el principal, la app del panel ocupa el monitor. Su barra se queda, para cambiar de app o de presentación desde ella; con las barras ocultas, la app se maximiza.
 
 ## Barras de los paneles
 

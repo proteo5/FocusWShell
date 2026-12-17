@@ -40,6 +40,6 @@ Cada panel lleva una barra (la «tira de pestañas») en una franja de 28 px ló
 
 - Con las barras ocultas y sin deck, no se ve qué apps están detrás. El ajuste lo dice y no es el de fábrica.
 - Con la barra de tareas oculta automáticamente, al aparecer taparía las barras de abajo. No se detecta: el ajuste lo advierte.
-- Un panel en pantalla completa no tiene barra, así que desde ella se entra pero no se sale: se cambia en el deck o en Paneles.
+- Un panel en pantalla completa (Fill) conserva su barra: su app ocupa el monitor menos la franja, sin maximizarse. Antes se maximizaba y se quedaba sin barra: desde ella se entraba pero no se salía. Con las barras ocultas se sigue maximizando.
 - Las barras no toman el primer plano, y Windows no les avisa de un clic en otra app. Mientras hay un menú abierto se mira cada 60 ms (`OwnWindows.ClickedOutside`) para cerrarlo.
 - `FocusWShell.exe --bars-preview <carpeta> [es|en]` dibuja las dos posiciones con datos de ejemplo, sin mover nada.

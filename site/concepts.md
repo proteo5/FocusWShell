@@ -74,7 +74,7 @@ Each panel shows its apps in one of these ways. Change it with the button at the
 - **▦ Tiles:** every app visible, side by side. Apps that do not fit go to rows you scroll from the panel's bar.
 - **⧉ Tabs:** one app at a time, the others behind it. Switch with the bar or with ◀ ▶ in the deck.
 - **☰ List:** a list with thumbnails, like File Explorer. It also lists the closed apps pinned to that panel.
-- **⛶ Fullscreen:** on monitors other than the main one, the panel's app fills the monitor.
+- **⛶ Fullscreen:** on monitors other than the main one, the panel's app fills the monitor. Its bar stays, so you can switch app or presentation from it; with the bars hidden, the app is maximized.
 
 ## Panel bars
 
