@@ -411,10 +411,13 @@ public sealed class DeckWindow : Window
             var stack = new Grid();
             foreach (var (monitor, panels) in monitors)
             {
-                // Alto según la fila de apps más larga del monitor (unas tres apps por fila en una columna),
-                // con una fila como mínimo.
-                int rows = Math.Max(1, panels.Max(p => (int)Math.Ceiling(Visible(p.Apps).Count / 3.0)));
-                stack.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1 + rows, GridUnitType.Star), MinHeight = 132 });
+                // Alto según la columna que más pide: cada panel, su cabecera y sus filas de apps (unas tres por
+                // fila), con una como mínimo. Los apilados de un lado se suman: antes se contaba sólo el más
+                // largo, y dos apilados se repartían el sitio de uno, con las tiles fuera de su recuadro.
+                var sides = panels.GroupBy(p => p.Side).ToList();
+                double weight = sides.Max(side => side.Sum(p => 1 + Math.Max(1, (int)Math.Ceiling(Visible(p.Apps).Count / 3.0))));
+                int stackedMost = sides.Max(side => side.Count());
+                stack.RowDefinitions.Add(new RowDefinition { Height = new GridLength(weight, GridUnitType.Star), MinHeight = 132 * stackedMost });
                 var band = MonitorBand(monitor, panels, monitors.Count > 1);
                 Grid.SetRow(band, stack.RowDefinitions.Count - 1);
                 stack.Children.Add(band);

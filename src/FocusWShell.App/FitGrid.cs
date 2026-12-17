@@ -27,6 +27,9 @@ public sealed class FitGrid : Panel
 
     public double Gap { get; set; } = 6;
 
+    /// <summary>Si no cabe ni una fila, las tiles se recortan en su recuadro en vez de salirse de él.</summary>
+    public FitGrid() => ClipToBounds = true;
+
     /// <summary>
     /// Elemento «+N más», hijo también de la rejilla. Se muestra en la última celda si no caben todos;
     /// <see cref="HiddenFrom"/> dice desde qué hijo quedaron fuera.
