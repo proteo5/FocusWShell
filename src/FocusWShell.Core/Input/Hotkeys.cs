@@ -166,8 +166,11 @@ public static class Hotkeys
 
     private static KeyChord Cas(uint vk) => new(HotkeyModifiers.Ctrl | HotkeyModifiers.Alt | HotkeyModifiers.Shift, vk);
 
-    /// <summary>Las acciones, en el orden en que se muestran, con los atajos de siempre (Ctrl+Alt+Mayús+…).</summary>
-    public static IReadOnlyList<HotkeyAction> Actions { get; } =
+    /// <summary>
+    /// Las acciones, en el orden en que se muestran, con los atajos de siempre (Ctrl+Alt+Mayús+…). Se arma en cada
+    /// lectura, para que los nombres salgan en el idioma de ese momento.
+    /// </summary>
+    public static IReadOnlyList<HotkeyAction> Actions =>
     [
         new(Emergency, Strings.Action_RestoreAll, Cas(0x08)),
         new("al-foco", Strings.Action_ToFocus, Cas(0x26)),
