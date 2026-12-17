@@ -1,6 +1,6 @@
 # ADR 0023 — Barras arriba, abajo u ocultas, y una barra para el foco
 
-- **Estado:** Aceptada (2026-12-11). Sin publicar.
+- **Estado:** Aceptada (2026-12-11). Publicado en 0.10.0-alpha.
 - **Fecha:** 2026-12-11
 
 ## Contexto

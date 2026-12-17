@@ -4,6 +4,20 @@ All notable changes to FocusWShell. Each release has its notes in [`.github/rele
 
 Todos los cambios importantes de FocusWShell. Cada versión tiene sus notas en [`.github/release-notes/`](.github/release-notes/).
 
+## 0.10.0-alpha
+
+The panel bars can go at the bottom or be hidden, the focus gets its own bar, and the bar menus are easy to find. / Las barras de los paneles pueden ir abajo u ocultas, el foco tiene su propia barra, y los menús de las barras se encuentran fácil.
+
+- New Bars section in the main window: the panel bars on top, at the bottom or hidden, on every monitor. / Nueva sección Barras en la ventana principal: las barras de los paneles arriba, abajo u ocultas, en todos los monitores.
+- Optional focus bar (off by default): Previous, To panel, fullscreen and the side columns. / Barra del foco opcional (apagada de fábrica): Anterior, Al panel, pantalla completa y las columnas de los lados.
+- A ▾ arrow opens each app's menu with a normal click; the button at the right end changes the presentation and has the panel options. / Una flecha ▾ abre el menú de cada app con un clic normal; el botón del extremo derecho cambia la presentación y tiene las opciones del panel.
+- The bar tabs are easier to read. / Las pestañas de las barras se leen mejor.
+- Fullscreen keeps its bar, so you can get back from it. / La pantalla completa conserva su barra, así que se puede volver desde ella.
+- The Windows list only lets you choose panels where the app fits. / La lista de Ventanas sólo deja elegir paneles donde la app cabe.
+- Fixed: stacked panels in the deck spilled their apps out of the panel. / Corregido: los paneles apilados del deck sacaban sus apps fuera del recuadro.
+
+Notes / Notas: [v0.10.0-alpha](.github/release-notes/v0.10.0-alpha.md)
+
 ## 0.9.0-alpha
 
 Apps with a large minimum size now fit better, Move… only offers panels where the app fits, and the deck on the network rides out short Wi-Fi drops. / Las apps con un tamaño mínimo grande caben mejor, Mover… sólo ofrece paneles donde la app cabe, y el deck en la red aguanta cortes breves del Wi-Fi.

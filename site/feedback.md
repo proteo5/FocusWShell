@@ -12,7 +12,7 @@ permalink: /feedback/
 
 Open an issue at [github.com/proteo5/FocusWShell/issues](https://github.com/proteo5/FocusWShell/issues). It helps a lot to include:
 
-- **The version:** the first line of the tray menu or General → About, for example *FocusWShell 0.9.0-alpha*.
+- **The version:** the first line of the tray menu or General → About, for example *FocusWShell 0.10.0-alpha*.
 - **Your monitors:** how many, which one is the main one, their resolution and scaling (Settings → System → Display).
 - **What you did and what happened,** step by step.
 - **`errors.log`,** if it exists, in `%LOCALAPPDATA%\FocusWShell`. If an app came to the focus by itself or the deck on the network disconnects, `diag.log`, in the same folder, helps too. Look through it before you attach it: it has app names, and the names and local addresses of your paired devices.
